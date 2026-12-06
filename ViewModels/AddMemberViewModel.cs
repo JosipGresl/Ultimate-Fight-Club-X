@@ -8,7 +8,7 @@ namespace Ultimate_Fight_Club_X.ViewModels;
 
 public partial class AddMemberViewModel : ObservableObject, IQueryAttributable
 {
-    private readonly MemberDatabase _database;
+    private readonly IMemberRepository _database;
     private Member? _editing;
 
     public List<string> Categories { get; } = new() { "Redovni član", "Mlađi član", "Počasni član" };
@@ -28,7 +28,7 @@ public partial class AddMemberViewModel : ObservableObject, IQueryAttributable
 
     public bool IsMinor => DateOfBirth > DateTime.Today.AddYears(-18);
 
-    public AddMemberViewModel(MemberDatabase database)
+    public AddMemberViewModel(IMemberRepository database)
     {
         _database = database;
     }

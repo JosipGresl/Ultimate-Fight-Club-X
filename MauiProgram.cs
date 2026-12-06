@@ -23,7 +23,7 @@ namespace Ultimate_Fight_Club_X
 #endif
             builder.Services.AddTransient<AddMemberViewModel>();
             builder.Services.AddTransient<AddMemberPage>();
-            builder.Services.AddSingleton<MemberDatabase>();
+            builder.Services.AddSingleton<IMemberRepository, MemberDatabase>();
             builder.Services.AddTransient<MembersViewModel>();
             builder.Services.AddTransient<MembersPage>();
             builder.Services.AddTransient<AttendanceViewModel>();

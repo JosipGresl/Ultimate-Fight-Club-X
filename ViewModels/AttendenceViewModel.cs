@@ -8,7 +8,7 @@ namespace Ultimate_Fight_Club_X.ViewModels;
 
 public partial class AttendanceViewModel : ObservableObject
 {
-    private readonly MemberDatabase _database;
+    private readonly IMemberRepository _database;
 
     public List<string> Groups { get; } = ClubOptions.Groups;
     public ObservableCollection<AttendanceItem> Items { get; } = new();
@@ -17,7 +17,7 @@ public partial class AttendanceViewModel : ObservableObject
     [ObservableProperty] private DateTime selectedDate = DateTime.Today;
     [ObservableProperty] private string statusMessage = "";
 
-    public AttendanceViewModel(MemberDatabase database)
+    public AttendanceViewModel(IMemberRepository database)
     {
         _database = database;
     }
