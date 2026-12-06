@@ -8,7 +8,7 @@ namespace Ultimate_Fight_Club_X.ViewModels;
 
 public partial class AddPaymentViewModel : ObservableObject, IQueryAttributable
 {
-    private readonly MemberDatabase _database;
+    private readonly IMemberRepository _database;
     private int _memberId;
 
     public List<int> MonthOptions { get; } = new() { 1, 3, 6, 12 };
@@ -19,7 +19,7 @@ public partial class AddPaymentViewModel : ObservableObject, IQueryAttributable
     [ObservableProperty] private int selectedMonths = 1;
     [ObservableProperty] private string errorMessage = "";
 
-    public AddPaymentViewModel(MemberDatabase database)
+    public AddPaymentViewModel(IMemberRepository database)
     {
         _database = database;
     }

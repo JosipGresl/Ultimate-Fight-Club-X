@@ -8,14 +8,14 @@ namespace Ultimate_Fight_Club_X.ViewModels;
 
 public partial class FeesViewModel : ObservableObject
 {
-    private readonly MemberDatabase _database;
+    private readonly IMemberRepository _database;
 
     public ObservableCollection<FeeItem> Items { get; } = new();
 
     [ObservableProperty] private bool onlyProblems;
     [ObservableProperty] private string summaryText = "";
 
-    public FeesViewModel(MemberDatabase database)
+    public FeesViewModel(IMemberRepository database)
     {
         _database = database;
     }

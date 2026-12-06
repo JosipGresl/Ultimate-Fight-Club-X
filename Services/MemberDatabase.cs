@@ -3,7 +3,7 @@ using Ultimate_Fight_Club_X.Models;
 
 namespace Ultimate_Fight_Club_X.Services;
 
-public class MemberDatabase
+public class MemberDatabase : IMemberRepository
 {
     private SQLiteAsyncConnection? _db;
 

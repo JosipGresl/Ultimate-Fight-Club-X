@@ -8,7 +8,7 @@ namespace Ultimate_Fight_Club_X.ViewModels;
 
 public partial class MembersViewModel : ObservableObject
 {
-    private readonly MemberDatabase _database;
+    private readonly IMemberRepository _database;
     private List<Member> _all = new();
 
     public ObservableCollection<Member> Members { get; } = new();
@@ -18,7 +18,7 @@ public partial class MembersViewModel : ObservableObject
     [ObservableProperty] private string countText = "";
     [ObservableProperty] private bool isEmpty;
 
-    public MembersViewModel(MemberDatabase database)
+    public MembersViewModel(IMemberRepository database)
     {
         _database = database;
     }

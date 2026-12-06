@@ -8,7 +8,7 @@ namespace Ultimate_Fight_Club_X.ViewModels;
 
 public partial class MemberDetailViewModel : ObservableObject, IQueryAttributable
 {
-    private readonly MemberDatabase _database;
+    private readonly IMemberRepository _database;
     private int _memberId;
 
     public ObservableCollection<string> Payments { get; } = new();
@@ -30,7 +30,7 @@ public partial class MemberDetailViewModel : ObservableObject, IQueryAttributabl
     public bool IsFormer => !IsActive;
     [ObservableProperty] private bool noPayments;
 
-    public MemberDetailViewModel(MemberDatabase database)
+    public MemberDetailViewModel(IMemberRepository database)
     {
         _database = database;
     }

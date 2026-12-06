@@ -23,7 +23,7 @@ public class InactiveItem
 
 public partial class DashboardViewModel : ObservableObject
 {
-    private readonly MemberDatabase _database;
+    private readonly IMemberRepository _database;
 
     public ObservableCollection<BarItem> RevenueBars { get; } = new();
     public ObservableCollection<BarItem> GroupBars { get; } = new();
@@ -35,7 +35,7 @@ public partial class DashboardViewModel : ObservableObject
     [ObservableProperty] private string revenueThisMonthText = "0.00 EUR";
     [ObservableProperty] private bool hasInactive;
 
-    public DashboardViewModel(MemberDatabase database)
+    public DashboardViewModel(IMemberRepository database)
     {
         _database = database;
     }
