@@ -108,5 +108,16 @@
 	    <Generator>MSBuild:Compile</Generator>
 	  </MauiXaml>
 	</ItemGroup>
+	<ItemGroup>
+		<Compile Remove="UfcX.Core\**" />
+		<Compile Remove="UfcX.Tests\**" />
+		<EmbeddedResource Remove="UfcX.Core\**" />
+		<EmbeddedResource Remove="UfcX.Tests\**" />
+		<None Remove="UfcX.Core\**" />
+		<None Remove="UfcX.Tests\**" />
+	</ItemGroup>
+	<ItemGroup>
+	  <ProjectReference Include="UfcX.Core\UfcX.Core.csproj" />
+	</ItemGroup>
 
 </Project>
