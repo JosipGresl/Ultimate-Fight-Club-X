@@ -2,6 +2,7 @@
 
 A mobile app for managing a combat sports club: members, attendance, membership fees and a statistics dashboard. Built with **.NET MAUI** as an independent student project for the club I train at.
 
+![CI](https://github.com/JosipGresl/Ultimate-Fight-Club-X/actions/workflows/ci.yml/badge.svg)
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4)
 ![.NET MAUI](https://img.shields.io/badge/.NET%20MAUI-Android%20%7C%20Windows-1E3A5F)
 ![Status](https://img.shields.io/badge/status-pre--release-orange)
@@ -318,6 +319,14 @@ Open the solution in Visual Studio, choose a target (**Windows Machine**, an And
 
 There is no backend to run yet. The API, the database in Docker and the test commands will be documented here when they exist.
 
+## Running the tests
+
+```
+dotnet test UfcX.Tests/UfcX.Tests.csproj
+```
+
+The same command runs on every Pull Request through GitHub Actions.
+
 ## Data and privacy
 
 - All data is stored **locally on the device** in a SQLite file. Nothing is sent anywhere.
@@ -342,9 +351,10 @@ There is no backend to run yet. The API, the database in Docker and the test com
 - [x] Pre-release APK for Android
 
 **Phase 2: foundation for the backend**
-- [ ] Extract an `IMemberRepository` interface so view models do not depend on SQLite
-- [ ] xUnit tests for `OibValidator`, `FeeStatus` and the dashboard calculations
-- [ ] GitHub Actions: build and run tests on every Pull Request
+- [x] Extract an `IMemberRepository` interface so view models do not depend on SQLite
+- [x] xUnit tests for `OibValidator` and `FeeStatus`
+- [ ] Unit tests for the dashboard calculations
+- [x] GitHub Actions: build and run tests on every Pull Request
 - [ ] Decide the open design questions above (trainer to group, deletion, overlapping periods)
 
 **Phase 3: backend**
