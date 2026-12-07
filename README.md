@@ -101,10 +101,10 @@ The services are registered in `MauiProgram.cs` and injected into view models an
 
 ```
 Ultimate Fight Club X/
-├── Models/          Member, Attendance, Payment (SQLite entities)
+├── UfcX.Core/       Entities and pure logic with no UI dependencies (OibValidator, FeeStatus, DashboardCalculator)
+├── UfcX.Tests/      xUnit tests for UfcX.Core
 ├── ViewModels/      MVVM view models for members, attendance, fees, dashboard, details
-├── Services/        MemberDatabase (all database access in one place)
-├── Helpers/         OibValidator, FeeStatus, ClubOptions
+├── Services/        IMemberRepository and its SQLite implementation (MemberDatabase)
 ├── Platforms/       Platform-specific code (Android, Windows, ...)
 ├── Resources/       Styles, colours, icons, fonts
 └── *.xaml / *.cs    Pages
@@ -353,7 +353,7 @@ The same command runs on every Pull Request through GitHub Actions.
 **Phase 2: foundation for the backend**
 - [x] Extract an `IMemberRepository` interface so view models do not depend on SQLite
 - [x] xUnit tests for `OibValidator` and `FeeStatus`
-- [ ] Unit tests for the dashboard calculations
+- [x] Unit tests for the dashboard calculations
 - [x] GitHub Actions: build and run tests on every Pull Request
 - [ ] Decide the open design questions above (trainer to group, deletion, overlapping periods)
 
