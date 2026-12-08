@@ -24,5 +24,9 @@ jobs:
       - name: Restore
         run: dotnet restore UfcX.Tests/UfcX.Tests.csproj
 
+      - name: Build API
+        run: dotnet build UfcX.Api/UfcX.Api.csproj --configuration Release
+
       - name: Test
         run: dotnet test UfcX.Tests/UfcX.Tests.csproj --configuration Release --no-restore
+
