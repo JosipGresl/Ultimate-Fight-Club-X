@@ -115,6 +115,9 @@
 		<EmbeddedResource Remove="UfcX.Tests\**" />
 		<None Remove="UfcX.Core\**" />
 		<None Remove="UfcX.Tests\**" />
+		<Compile Remove="UfcX.Api\**" />
+		<EmbeddedResource Remove="UfcX.Api\**" />
+		<None Remove="UfcX.Api\**" />
 	</ItemGroup>
 	<ItemGroup>
 	  <ProjectReference Include="UfcX.Core\UfcX.Core.csproj" />

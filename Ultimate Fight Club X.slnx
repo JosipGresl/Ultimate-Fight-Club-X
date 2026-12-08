@@ -1,4 +1,5 @@
 <Solution>
+  <Project Path="UfcX.Api/UfcX.Api.csproj" />
   <Project Path="UfcX.Core/UfcX.Core.csproj" />
   <Project Path="UfcX.Tests/UfcX.Tests.csproj" />
   <Project Path="Ultimate Fight Club X.csproj" />
