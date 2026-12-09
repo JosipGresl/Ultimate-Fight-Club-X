@@ -240,6 +240,78 @@ namespace UfcX.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("UfcX.Api.Domain.FeePlan", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<long>("ClubId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("club_id");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("character(3)")
+                        .HasDefaultValue("EUR")
+                        .HasColumnName("currency");
+
+                    b.Property<short?>("MaxSports")
+                        .HasColumnType("smallint")
+                        .HasColumnName("max_sports");
+
+                    b.Property<short>("MinSports")
+                        .HasColumnType("smallint")
+                        .HasColumnName("min_sports");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("name");
+
+                    b.Property<short>("PeriodMonths")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("smallint")
+                        .HasDefaultValue((short)1)
+                        .HasColumnName("period_months");
+
+                    b.Property<DateOnly>("ValidFrom")
+                        .HasColumnType("date")
+                        .HasColumnName("valid_from");
+
+                    b.Property<DateOnly?>("ValidUntil")
+                        .HasColumnType("date")
+                        .HasColumnName("valid_until");
+
+                    b.HasKey("Id")
+                        .HasName("pk_fee_plans");
+
+                    b.HasAlternateKey("ClubId", "Id")
+                        .HasName("ak_fee_plans_club_id_id");
+
+                    b.ToTable("fee_plans", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_fee_plans_amount", "amount > 0");
+
+                            t.HasCheckConstraint("ck_fee_plans_max_sports", "max_sports IS NULL OR max_sports >= min_sports");
+
+                            t.HasCheckConstraint("ck_fee_plans_min_sports", "min_sports >= 1");
+
+                            t.HasCheckConstraint("ck_fee_plans_period_months", "period_months > 0");
+
+                            t.HasCheckConstraint("ck_fee_plans_valid_range", "valid_until IS NULL OR valid_until >= valid_from");
+                        });
+                });
+
             modelBuilder.Entity("UfcX.Api.Domain.GroupMembership", b =>
                 {
                     b.Property<long>("Id")
@@ -532,6 +604,267 @@ namespace UfcX.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("UfcX.Api.Domain.MembershipPeriod", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("AmountDue")
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("amount_due");
+
+                    b.Property<long>("ClubId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("club_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("character(3)")
+                        .HasDefaultValue("EUR")
+                        .HasColumnName("currency");
+
+                    b.Property<long>("MemberId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("member_id");
+
+                    b.Property<long>("PlanId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("plan_id");
+
+                    b.Property<short>("SportsCount")
+                        .HasColumnType("smallint")
+                        .HasColumnName("sports_count");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasDefaultValue("pending")
+                        .HasColumnName("status");
+
+                    b.Property<DateOnly>("ValidFrom")
+                        .HasColumnType("date")
+                        .HasColumnName("valid_from");
+
+                    b.Property<DateOnly>("ValidUntil")
+                        .HasColumnType("date")
+                        .HasColumnName("valid_until");
+
+                    b.HasKey("Id")
+                        .HasName("pk_membership_periods");
+
+                    b.HasAlternateKey("ClubId", "Id")
+                        .HasName("ak_membership_periods_club_id_id");
+
+                    b.HasAlternateKey("ClubId", "Id", "AmountDue", "Currency")
+                        .HasName("ak_membership_periods_club_id_id_amount_due_currency");
+
+                    b.HasIndex("ClubId", "MemberId")
+                        .HasDatabaseName("ix_membership_periods_club_id_member_id");
+
+                    b.HasIndex("ClubId", "PlanId")
+                        .HasDatabaseName("ix_membership_periods_club_id_plan_id");
+
+                    b.HasIndex("MemberId", "ValidUntil")
+                        .HasDatabaseName("ix_membership_periods_member_id_valid_until")
+                        .HasFilter("status = 'paid'");
+
+                    b.ToTable("membership_periods", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_membership_periods_amount_due", "amount_due >= 0");
+
+                            t.HasCheckConstraint("ck_membership_periods_sports_count", "sports_count >= 1");
+
+                            t.HasCheckConstraint("ck_membership_periods_status", "status IN ('pending','paid','cancelled')");
+
+                            t.HasCheckConstraint("ck_membership_periods_valid_range", "valid_until >= valid_from");
+                        });
+                });
+
+            modelBuilder.Entity("UfcX.Api.Domain.Payment", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<long>("ClubId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("club_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("character(3)")
+                        .HasDefaultValue("EUR")
+                        .HasColumnName("currency");
+
+                    b.Property<string>("FailureReason")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("failure_reason");
+
+                    b.Property<long>("MembershipPeriodId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("membership_period_id");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("method");
+
+                    b.Property<DateTimeOffset?>("PaidAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("paid_at");
+
+                    b.Property<long?>("PayerUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("payer_user_id");
+
+                    b.Property<string>("Provider")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("provider");
+
+                    b.Property<string>("ProviderPaymentId")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("provider_payment_id");
+
+                    b.Property<long?>("RecordedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("recorded_by_user_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)")
+                        .HasDefaultValue("pending")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_payments");
+
+                    b.HasIndex("MembershipPeriodId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_payments_one_open_per_period")
+                        .HasFilter("status IN ('pending','succeeded')");
+
+                    b.HasIndex("PayerUserId")
+                        .HasDatabaseName("ix_payments_payer_user_id");
+
+                    b.HasIndex("RecordedByUserId")
+                        .HasDatabaseName("ix_payments_recorded_by_user_id");
+
+                    b.HasIndex("Provider", "ProviderPaymentId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_payments_provider_provider_payment_id");
+
+                    b.ToTable("payments", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_payments_amount", "amount > 0");
+
+                            t.HasCheckConstraint("ck_payments_card_needs_provider", "method <> 'card' OR provider IS NOT NULL");
+
+                            t.HasCheckConstraint("ck_payments_cash_needs_recorder", "method <> 'cash' OR recorded_by_user_id IS NOT NULL");
+
+                            t.HasCheckConstraint("ck_payments_method", "method IN ('card','cash','bank_transfer')");
+
+                            t.HasCheckConstraint("ck_payments_paid_needs_time", "status NOT IN ('succeeded','refunded') OR paid_at IS NOT NULL");
+
+                            t.HasCheckConstraint("ck_payments_status", "status IN ('pending','succeeded','failed','cancelled','refunded')");
+                        });
+                });
+
+            modelBuilder.Entity("UfcX.Api.Domain.PaymentProviderEvent", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("EventId")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("event_id");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("event_type");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("payload");
+
+                    b.Property<long?>("PaymentId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("payment_id");
+
+                    b.Property<DateTimeOffset?>("ProcessedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("processed_at");
+
+                    b.Property<string>("ProcessingError")
+                        .HasColumnType("text")
+                        .HasColumnName("processing_error");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("provider");
+
+                    b.Property<DateTimeOffset>("ReceivedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("received_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.HasKey("Id")
+                        .HasName("pk_payment_provider_events");
+
+                    b.HasIndex("PaymentId")
+                        .HasDatabaseName("ix_payment_provider_events_payment_id");
+
+                    b.HasIndex("Provider", "EventId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_payment_provider_events_provider_event_id");
+
+                    b.ToTable("payment_provider_events", (string)null);
+                });
+
             modelBuilder.Entity("UfcX.Api.Domain.Sport", b =>
                 {
                     b.Property<long>("Id")
@@ -725,6 +1058,16 @@ namespace UfcX.Api.Data.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("UfcX.Api.Domain.FeePlan", b =>
+                {
+                    b.HasOne("UfcX.Api.Domain.Club", null)
+                        .WithMany()
+                        .HasForeignKey("ClubId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_fee_plans_clubs_club_id");
+                });
+
             modelBuilder.Entity("UfcX.Api.Domain.GroupMembership", b =>
                 {
                     b.HasOne("UfcX.Api.Domain.TrainingGroup", "Group")
@@ -807,6 +1150,53 @@ namespace UfcX.Api.Data.Migrations
                         .HasConstraintName("fk_member_user_links_members_club_id_member_id");
 
                     b.Navigation("Member");
+                });
+
+            modelBuilder.Entity("UfcX.Api.Domain.MembershipPeriod", b =>
+                {
+                    b.HasOne("UfcX.Api.Domain.Member", "Member")
+                        .WithMany()
+                        .HasForeignKey("ClubId", "MemberId")
+                        .HasPrincipalKey("ClubId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_membership_periods_members_club_id_member_id");
+
+                    b.HasOne("UfcX.Api.Domain.FeePlan", "Plan")
+                        .WithMany()
+                        .HasForeignKey("ClubId", "PlanId")
+                        .HasPrincipalKey("ClubId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_membership_periods_fee_plans_club_id_plan_id");
+
+                    b.Navigation("Member");
+
+                    b.Navigation("Plan");
+                });
+
+            modelBuilder.Entity("UfcX.Api.Domain.Payment", b =>
+                {
+                    b.HasOne("UfcX.Api.Domain.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("PayerUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_payments_app_users_payer_user_id");
+
+                    b.HasOne("UfcX.Api.Domain.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("RecordedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_payments_app_users_recorded_by_user_id");
+                });
+
+            modelBuilder.Entity("UfcX.Api.Domain.PaymentProviderEvent", b =>
+                {
+                    b.HasOne("UfcX.Api.Domain.Payment", null)
+                        .WithMany()
+                        .HasForeignKey("PaymentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_payment_provider_events_payments_payment_id");
                 });
 
             modelBuilder.Entity("UfcX.Api.Domain.Sport", b =>
