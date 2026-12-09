@@ -22,6 +22,7 @@ DECLARE
     sess1 BIGINT; sess2 BIGINT;
     n_guardian BIGINT; n_trainer BIGINT;
     p1_until DATE;
+    e_m2 BIGINT;
 BEGIN
     -- Club and settings -------------------------------------------------------
     INSERT INTO clubs (name) VALUES ('Demo Fight Club') RETURNING id INTO v_club;
@@ -127,7 +128,8 @@ BEGIN
     INSERT INTO medical_exams (club_id, member_id, performed_on, valid_until, document_id, recorded_by_user_id)
         VALUES (v_club, m1, CURRENT_DATE - 165, (CURRENT_DATE - 165 + INTERVAL '1 year')::date, d_medical1, u_trainer1);
     INSERT INTO medical_exams (club_id, member_id, performed_on, valid_until, document_id, recorded_by_user_id)
-        VALUES (v_club, m2, CURRENT_DATE - 359, (CURRENT_DATE - 359 + INTERVAL '1 year')::date, d_medical2, u_trainer1);
+        VALUES (v_club, m2, CURRENT_DATE - 359, (CURRENT_DATE - 359 + INTERVAL '1 year')::date, d_medical2, u_trainer1)
+        RETURNING id INTO e_m2;
     INSERT INTO medical_exams (club_id, member_id, performed_on, valid_until, recorded_by_user_id)
         VALUES (v_club, m3, CURRENT_DATE - 375, (CURRENT_DATE - 375 + INTERVAL '1 year')::date, u_trainer2);
 
@@ -196,20 +198,22 @@ BEGIN
     INSERT INTO competition_entries (club_id, competition_id, member_id, status, category, placement, result_note)
         VALUES (v_club, c_past, m1, 'competed', 'Blue belt', 2, 'Lost the final on points');
 
-    -- Notifications: what the daily job would have created for m2's medical exam ---
+    -- Notifications: what the daily job would have created for m2's medical exam.
+    -- The dedupe key names the exam (not the member), so next year's exam gets new keys
+    -- and its reminders are not suppressed by this year's ---
     INSERT INTO notifications (club_id, recipient_user_id, member_id, type, title, body, related_date, dedupe_key)
         VALUES (v_club, u_guardian, m2, 'medical_expiring',
                 'Medical exam expires soon',
                 'The medical exam of Luka Demo expires in 6 days.',
                 (CURRENT_DATE - 359 + INTERVAL '1 year')::date,
-                'medical_expiring:member-' || m2 || ':7')
+                'medical_expiring:exam-' || e_m2 || ':7')
         RETURNING id INTO n_guardian;
     INSERT INTO notifications (club_id, recipient_user_id, member_id, type, title, body, related_date, dedupe_key)
         VALUES (v_club, u_trainer1, m2, 'medical_expiring',
                 'Medical exam expires soon',
                 'The medical exam of Luka Demo (BJJ - kids) expires in 6 days.',
                 (CURRENT_DATE - 359 + INTERVAL '1 year')::date,
-                'medical_expiring:member-' || m2 || ':7')
+                'medical_expiring:exam-' || e_m2 || ':7')
         RETURNING id INTO n_trainer;
 
     INSERT INTO notification_deliveries (notification_id, channel, status, attempts, sent_at) VALUES

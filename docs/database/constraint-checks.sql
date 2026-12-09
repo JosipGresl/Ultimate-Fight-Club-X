@@ -170,11 +170,11 @@ FROM (VALUES
 ('duplicate notification for the same recipient and key is rejected', false,
  $q$INSERT INTO notifications(club_id,recipient_user_id,member_id,type,title,body,dedupe_key)
     SELECT 1,(SELECT id FROM app_users WHERE email='petra@example.test'),(SELECT id FROM members WHERE oib='83016613185'),
-           'medical_expiring','t','b','medical_expiring:member-'||(SELECT id FROM members WHERE oib='83016613185')||':7'$q$),
+           'medical_expiring','t','b',(SELECT dedupe_key FROM notifications WHERE recipient_user_id=(SELECT id FROM app_users WHERE email='petra@example.test') LIMIT 1)$q$),
 ('same key for a different recipient is accepted', true,
  $q$INSERT INTO notifications(club_id,recipient_user_id,member_id,type,title,body,dedupe_key)
     SELECT 1,(SELECT id FROM app_users WHERE email='trainer2@example.test'),(SELECT id FROM members WHERE oib='83016613185'),
-           'medical_expiring','t','b','medical_expiring:member-'||(SELECT id FROM members WHERE oib='83016613185')||':7'$q$),
+           'medical_expiring','t','b',(SELECT dedupe_key FROM notifications WHERE recipient_user_id=(SELECT id FROM app_users WHERE email='petra@example.test') LIMIT 1)$q$),
 ('delivery marked sent without a sent time is rejected', false,
  $q$UPDATE notification_deliveries SET sent_at=NULL WHERE status='sent'$q$),
 ('unknown notification type is rejected', false,
