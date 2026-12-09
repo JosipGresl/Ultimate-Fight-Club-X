@@ -22,6 +22,121 @@ namespace UfcX.Api.Data.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("UfcX.Api.Domain.AppUser", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("display_name");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)")
+                        .HasColumnName("email");
+
+                    b.Property<DateTimeOffset?>("EmailConfirmedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("email_confirmed_at");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("is_active");
+
+                    b.Property<DateTimeOffset?>("LastLoginAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_login_at");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("password_hash");
+
+                    b.HasKey("Id")
+                        .HasName("pk_app_users");
+
+                    b.ToTable("app_users", (string)null);
+                });
+
+            modelBuilder.Entity("UfcX.Api.Domain.Attendance", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("ClubId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("club_id");
+
+                    b.Property<long>("MemberId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("member_id");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("recorded_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<long?>("RecordedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("recorded_by_user_id");
+
+                    b.Property<long>("SessionId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("session_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasDefaultValue("present")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_attendance");
+
+                    b.HasIndex("MemberId")
+                        .HasDatabaseName("ix_attendance_member_id");
+
+                    b.HasIndex("RecordedByUserId")
+                        .HasDatabaseName("ix_attendance_recorded_by_user_id");
+
+                    b.HasIndex("ClubId", "MemberId")
+                        .HasDatabaseName("ix_attendance_club_id_member_id");
+
+                    b.HasIndex("ClubId", "SessionId")
+                        .HasDatabaseName("ix_attendance_club_id_session_id");
+
+                    b.HasIndex("SessionId", "MemberId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_attendance_session_id_member_id");
+
+                    b.ToTable("attendance", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_attendance_status", "status IN ('present','absent','excused')");
+                        });
+                });
+
             modelBuilder.Entity("UfcX.Api.Domain.Club", b =>
                 {
                     b.Property<long>("Id")
@@ -98,6 +213,33 @@ namespace UfcX.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("UfcX.Api.Domain.ClubUserRole", b =>
+                {
+                    b.Property<long>("ClubId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("club_id");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("user_id");
+
+                    b.Property<string>("Role")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("role");
+
+                    b.HasKey("ClubId", "UserId", "Role")
+                        .HasName("pk_club_user_roles");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_club_user_roles_user_id");
+
+                    b.ToTable("club_user_roles", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_club_user_roles_role", "role IN ('admin','trainer','member','guardian')");
+                        });
+                });
+
             modelBuilder.Entity("UfcX.Api.Domain.GroupMembership", b =>
                 {
                     b.Property<long>("Id")
@@ -147,6 +289,124 @@ namespace UfcX.Api.Data.Migrations
                     b.ToTable("group_memberships", null, t =>
                         {
                             t.HasCheckConstraint("ck_group_memberships_left_after_joined", "left_on IS NULL OR left_on >= joined_on");
+                        });
+                });
+
+            modelBuilder.Entity("UfcX.Api.Domain.GroupTrainer", b =>
+                {
+                    b.Property<long>("GroupId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("group_id");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("user_id");
+
+                    b.Property<long>("ClubId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("club_id");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("role")
+                        .HasComputedColumnSql("'trainer'::varchar(20)", true);
+
+                    b.HasKey("GroupId", "UserId")
+                        .HasName("pk_group_trainers");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_group_trainers_user_id");
+
+                    b.HasIndex("ClubId", "GroupId")
+                        .HasDatabaseName("ix_group_trainers_club_id_group_id");
+
+                    b.ToTable("group_trainers", (string)null);
+                });
+
+            modelBuilder.Entity("UfcX.Api.Domain.Invitation", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTimeOffset?>("AcceptedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("accepted_at");
+
+                    b.Property<long?>("AcceptedUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("accepted_user_id");
+
+                    b.Property<long>("ClubId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("club_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)")
+                        .HasColumnName("email");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<long>("InvitedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("invited_by_user_id");
+
+                    b.Property<long?>("MemberId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("member_id");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("role");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasColumnType("character(64)")
+                        .HasColumnName("token_hash");
+
+                    b.HasKey("Id")
+                        .HasName("pk_invitations");
+
+                    b.HasIndex("AcceptedUserId")
+                        .HasDatabaseName("ix_invitations_accepted_user_id");
+
+                    b.HasIndex("ClubId")
+                        .HasDatabaseName("ix_invitations_club_id");
+
+                    b.HasIndex("InvitedByUserId")
+                        .HasDatabaseName("ix_invitations_invited_by_user_id");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_invitations_token_hash");
+
+                    b.ToTable("invitations", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_invitations_accepted_pair", "(accepted_at IS NULL) = (accepted_user_id IS NULL)");
+
+                            t.HasCheckConstraint("ck_invitations_expires_after_created", "expires_at > created_at");
+
+                            t.HasCheckConstraint("ck_invitations_member_matches_role", "(role IN ('member','guardian')) = (member_id IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_invitations_role", "role IN ('admin','trainer','member','guardian')");
                         });
                 });
 
@@ -221,6 +481,54 @@ namespace UfcX.Api.Data.Migrations
                             t.HasCheckConstraint("ck_members_left_after_joined", "left_on IS NULL OR left_on >= joined_on");
 
                             t.HasCheckConstraint("ck_members_oib_format", "oib IS NULL OR oib ~ '^[0-9]{11}$'");
+                        });
+                });
+
+            modelBuilder.Entity("UfcX.Api.Domain.MemberUserLink", b =>
+                {
+                    b.Property<long>("MemberId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("member_id");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("user_id");
+
+                    b.Property<string>("AccessAs")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("access_as");
+
+                    b.Property<long>("ClubId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("club_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.HasKey("MemberId", "UserId")
+                        .HasName("pk_member_user_links");
+
+                    b.HasIndex("MemberId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_links_one_self_per_member")
+                        .HasFilter("access_as = 'member'");
+
+                    b.HasIndex("ClubId", "MemberId")
+                        .HasDatabaseName("ix_member_user_links_club_id_member_id");
+
+                    b.HasIndex("ClubId", "UserId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_links_one_member_per_self_user")
+                        .HasFilter("access_as = 'member'");
+
+                    b.ToTable("member_user_links", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_member_user_links_access_as", "access_as IN ('member','guardian')");
                         });
                 });
 
@@ -305,6 +613,85 @@ namespace UfcX.Api.Data.Migrations
                     b.ToTable("training_groups", (string)null);
                 });
 
+            modelBuilder.Entity("UfcX.Api.Domain.TrainingSession", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("ClubId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("club_id");
+
+                    b.Property<DateTimeOffset>("EndsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ends_at");
+
+                    b.Property<long>("GroupId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("group_id");
+
+                    b.Property<DateTimeOffset>("StartsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("starts_at");
+
+                    b.Property<long?>("TrainerUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("trainer_user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_training_sessions");
+
+                    b.HasAlternateKey("ClubId", "Id")
+                        .HasName("ak_training_sessions_club_id_id");
+
+                    b.HasIndex("TrainerUserId")
+                        .HasDatabaseName("ix_training_sessions_trainer_user_id");
+
+                    b.HasIndex("ClubId", "GroupId")
+                        .HasDatabaseName("ix_training_sessions_club_id_group_id");
+
+                    b.HasIndex("GroupId", "StartsAt")
+                        .HasDatabaseName("ix_training_sessions_group_id_starts_at");
+
+                    b.ToTable("training_sessions", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_training_sessions_end_after_start", "ends_at > starts_at");
+                        });
+                });
+
+            modelBuilder.Entity("UfcX.Api.Domain.Attendance", b =>
+                {
+                    b.HasOne("UfcX.Api.Domain.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("RecordedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_attendance_app_users_recorded_by_user_id");
+
+                    b.HasOne("UfcX.Api.Domain.Member", "Member")
+                        .WithMany()
+                        .HasForeignKey("ClubId", "MemberId")
+                        .HasPrincipalKey("ClubId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_attendance_members_club_id_member_id");
+
+                    b.HasOne("UfcX.Api.Domain.TrainingSession", "Session")
+                        .WithMany()
+                        .HasForeignKey("ClubId", "SessionId")
+                        .HasPrincipalKey("ClubId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_attendance_training_sessions_club_id_session_id");
+
+                    b.Navigation("Member");
+
+                    b.Navigation("Session");
+                });
+
             modelBuilder.Entity("UfcX.Api.Domain.ClubSettings", b =>
                 {
                     b.HasOne("UfcX.Api.Domain.Club", "Club")
@@ -315,6 +702,27 @@ namespace UfcX.Api.Data.Migrations
                         .HasConstraintName("fk_club_settings_clubs_club_id");
 
                     b.Navigation("Club");
+                });
+
+            modelBuilder.Entity("UfcX.Api.Domain.ClubUserRole", b =>
+                {
+                    b.HasOne("UfcX.Api.Domain.Club", "Club")
+                        .WithMany()
+                        .HasForeignKey("ClubId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_club_user_roles_clubs_club_id");
+
+                    b.HasOne("UfcX.Api.Domain.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_club_user_roles_app_users_user_id");
+
+                    b.Navigation("Club");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("UfcX.Api.Domain.GroupMembership", b =>
@@ -340,6 +748,42 @@ namespace UfcX.Api.Data.Migrations
                     b.Navigation("Member");
                 });
 
+            modelBuilder.Entity("UfcX.Api.Domain.GroupTrainer", b =>
+                {
+                    b.HasOne("UfcX.Api.Domain.TrainingGroup", "Group")
+                        .WithMany()
+                        .HasForeignKey("ClubId", "GroupId")
+                        .HasPrincipalKey("ClubId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_group_trainers_training_groups_club_id_group_id");
+
+                    b.Navigation("Group");
+                });
+
+            modelBuilder.Entity("UfcX.Api.Domain.Invitation", b =>
+                {
+                    b.HasOne("UfcX.Api.Domain.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("AcceptedUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_invitations_app_users_accepted_user_id");
+
+                    b.HasOne("UfcX.Api.Domain.Club", null)
+                        .WithMany()
+                        .HasForeignKey("ClubId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_invitations_clubs_club_id");
+
+                    b.HasOne("UfcX.Api.Domain.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("InvitedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_invitations_app_users_invited_by_user_id");
+                });
+
             modelBuilder.Entity("UfcX.Api.Domain.Member", b =>
                 {
                     b.HasOne("UfcX.Api.Domain.Club", "Club")
@@ -350,6 +794,19 @@ namespace UfcX.Api.Data.Migrations
                         .HasConstraintName("fk_members_clubs_club_id");
 
                     b.Navigation("Club");
+                });
+
+            modelBuilder.Entity("UfcX.Api.Domain.MemberUserLink", b =>
+                {
+                    b.HasOne("UfcX.Api.Domain.Member", "Member")
+                        .WithMany()
+                        .HasForeignKey("ClubId", "MemberId")
+                        .HasPrincipalKey("ClubId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_member_user_links_members_club_id_member_id");
+
+                    b.Navigation("Member");
                 });
 
             modelBuilder.Entity("UfcX.Api.Domain.Sport", b =>
@@ -375,6 +832,25 @@ namespace UfcX.Api.Data.Migrations
                         .HasConstraintName("fk_training_groups_sports_club_id_sport_id");
 
                     b.Navigation("Sport");
+                });
+
+            modelBuilder.Entity("UfcX.Api.Domain.TrainingSession", b =>
+                {
+                    b.HasOne("UfcX.Api.Domain.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("TrainerUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_training_sessions_app_users_trainer_user_id");
+
+                    b.HasOne("UfcX.Api.Domain.TrainingGroup", "Group")
+                        .WithMany()
+                        .HasForeignKey("ClubId", "GroupId")
+                        .HasPrincipalKey("ClubId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_training_sessions_training_groups_club_id_group_id");
+
+                    b.Navigation("Group");
                 });
 
             modelBuilder.Entity("UfcX.Api.Domain.Club", b =>
