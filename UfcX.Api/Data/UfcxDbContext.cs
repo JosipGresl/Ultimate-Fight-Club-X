@@ -18,6 +18,10 @@ public class UfcxDbContext(DbContextOptions<UfcxDbContext> options) : DbContext(
     public DbSet<Invitation> Invitations => Set<Invitation>();
     public DbSet<TrainingSession> TrainingSessions => Set<TrainingSession>();
     public DbSet<Attendance> Attendance => Set<Attendance>();
+    public DbSet<FeePlan> FeePlans => Set<FeePlan>();
+    public DbSet<MembershipPeriod> MembershipPeriods => Set<MembershipPeriod>();
+    public DbSet<Payment> Payments => Set<Payment>();
+    public DbSet<PaymentProviderEvent> PaymentProviderEvents => Set<PaymentProviderEvent>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
