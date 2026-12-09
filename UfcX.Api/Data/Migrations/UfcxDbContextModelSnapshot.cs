@@ -240,6 +240,96 @@ namespace UfcX.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("UfcX.Api.Domain.Document", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("ClubId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("club_id");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("content_type");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("kind");
+
+                    b.Property<long>("MemberId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("member_id");
+
+                    b.Property<string>("OriginalFilename")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("original_filename");
+
+                    b.Property<string>("Sha256")
+                        .HasColumnType("character(64)")
+                        .HasColumnName("sha256");
+
+                    b.Property<int>("SizeBytes")
+                        .HasColumnType("integer")
+                        .HasColumnName("size_bytes");
+
+                    b.Property<string>("StorageKey")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("storage_key");
+
+                    b.Property<DateTimeOffset>("UploadedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("uploaded_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<long>("UploadedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("uploaded_by_user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_documents");
+
+                    b.HasAlternateKey("ClubId", "Id")
+                        .HasName("ak_documents_club_id_id");
+
+                    b.HasAlternateKey("ClubId", "MemberId", "Id", "Kind")
+                        .HasName("ak_documents_club_id_member_id_id_kind");
+
+                    b.HasIndex("MemberId")
+                        .HasDatabaseName("ix_documents_member_id");
+
+                    b.HasIndex("StorageKey")
+                        .IsUnique()
+                        .HasDatabaseName("ix_documents_storage_key");
+
+                    b.HasIndex("UploadedByUserId")
+                        .HasDatabaseName("ix_documents_uploaded_by_user_id");
+
+                    b.ToTable("documents", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_documents_content_type", "content_type IN ('image/jpeg','image/png','image/webp','image/heic','image/heif','application/pdf')");
+
+                            t.HasCheckConstraint("ck_documents_kind", "kind IN ('member_consent','guardian_consent','medical_exam')");
+
+                            t.HasCheckConstraint("ck_documents_size", "size_bytes > 0 AND size_bytes <= 20971520");
+                        });
+                });
+
             modelBuilder.Entity("UfcX.Api.Domain.FeePlan", b =>
                 {
                     b.Property<long>("Id")
@@ -482,6 +572,75 @@ namespace UfcX.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("UfcX.Api.Domain.MedicalExam", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("ClubId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("club_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<long?>("DocumentId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("document_id");
+
+                    b.Property<string>("DocumentKind")
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("document_kind")
+                        .HasComputedColumnSql("'medical_exam'::varchar(30)", true);
+
+                    b.Property<long>("MemberId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("member_id");
+
+                    b.Property<DateOnly>("PerformedOn")
+                        .HasColumnType("date")
+                        .HasColumnName("performed_on");
+
+                    b.Property<long>("RecordedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("recorded_by_user_id");
+
+                    b.Property<DateOnly>("ValidUntil")
+                        .HasColumnType("date")
+                        .HasColumnName("valid_until");
+
+                    b.HasKey("Id")
+                        .HasName("pk_medical_exams");
+
+                    b.HasIndex("RecordedByUserId")
+                        .HasDatabaseName("ix_medical_exams_recorded_by_user_id");
+
+                    b.HasIndex("ClubId", "MemberId")
+                        .HasDatabaseName("ix_medical_exams_club_id_member_id");
+
+                    b.HasIndex("MemberId", "PerformedOn")
+                        .IsUnique()
+                        .HasDatabaseName("ix_medical_exams_member_id_performed_on");
+
+                    b.HasIndex("MemberId", "ValidUntil")
+                        .HasDatabaseName("ix_medical_exams_member_id_valid_until");
+
+                    b.ToTable("medical_exams", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_medical_exams_valid_after_performed", "valid_until > performed_on");
+                        });
+                });
+
             modelBuilder.Entity("UfcX.Api.Domain.Member", b =>
                 {
                     b.Property<long>("Id")
@@ -553,6 +712,86 @@ namespace UfcX.Api.Data.Migrations
                             t.HasCheckConstraint("ck_members_left_after_joined", "left_on IS NULL OR left_on >= joined_on");
 
                             t.HasCheckConstraint("ck_members_oib_format", "oib IS NULL OR oib ~ '^[0-9]{11}$'");
+                        });
+                });
+
+            modelBuilder.Entity("UfcX.Api.Domain.MemberConsent", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("ClubId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("club_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<long?>("DocumentId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("document_id");
+
+                    b.Property<string>("DocumentKind")
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("document_kind")
+                        .HasComputedColumnSql("CASE kind WHEN 'member' THEN 'member_consent' ELSE 'guardian_consent' END", true);
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("kind");
+
+                    b.Property<long>("MemberId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("member_id");
+
+                    b.Property<long>("RecordedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("recorded_by_user_id");
+
+                    b.Property<DateOnly?>("RevokedOn")
+                        .HasColumnType("date")
+                        .HasColumnName("revoked_on");
+
+                    b.Property<string>("SignedByName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("signed_by_name");
+
+                    b.Property<DateOnly>("SignedOn")
+                        .HasColumnType("date")
+                        .HasColumnName("signed_on");
+
+                    b.HasKey("Id")
+                        .HasName("pk_member_consents");
+
+                    b.HasIndex("MemberId")
+                        .HasDatabaseName("ix_member_consents_member_id");
+
+                    b.HasIndex("RecordedByUserId")
+                        .HasDatabaseName("ix_member_consents_recorded_by_user_id");
+
+                    b.HasIndex("ClubId", "MemberId")
+                        .HasDatabaseName("ix_member_consents_club_id_member_id");
+
+                    b.ToTable("member_consents", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_member_consents_guardian_signer", "kind = 'member' OR signed_by_name IS NOT NULL");
+
+                            t.HasCheckConstraint("ck_member_consents_kind", "kind IN ('member','guardian')");
+
+                            t.HasCheckConstraint("ck_member_consents_revoked_after_signed", "revoked_on IS NULL OR revoked_on >= signed_on");
                         });
                 });
 
@@ -1058,6 +1297,26 @@ namespace UfcX.Api.Data.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("UfcX.Api.Domain.Document", b =>
+                {
+                    b.HasOne("UfcX.Api.Domain.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UploadedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_documents_app_users_uploaded_by_user_id");
+
+                    b.HasOne("UfcX.Api.Domain.Member", "Member")
+                        .WithMany()
+                        .HasForeignKey("ClubId", "MemberId")
+                        .HasPrincipalKey("ClubId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_documents_members_club_id_member_id");
+
+                    b.Navigation("Member");
+                });
+
             modelBuilder.Entity("UfcX.Api.Domain.FeePlan", b =>
                 {
                     b.HasOne("UfcX.Api.Domain.Club", null)
@@ -1127,6 +1386,26 @@ namespace UfcX.Api.Data.Migrations
                         .HasConstraintName("fk_invitations_app_users_invited_by_user_id");
                 });
 
+            modelBuilder.Entity("UfcX.Api.Domain.MedicalExam", b =>
+                {
+                    b.HasOne("UfcX.Api.Domain.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("RecordedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_medical_exams_app_users_recorded_by_user_id");
+
+                    b.HasOne("UfcX.Api.Domain.Member", "Member")
+                        .WithMany()
+                        .HasForeignKey("ClubId", "MemberId")
+                        .HasPrincipalKey("ClubId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_medical_exams_members_club_id_member_id");
+
+                    b.Navigation("Member");
+                });
+
             modelBuilder.Entity("UfcX.Api.Domain.Member", b =>
                 {
                     b.HasOne("UfcX.Api.Domain.Club", "Club")
@@ -1137,6 +1416,26 @@ namespace UfcX.Api.Data.Migrations
                         .HasConstraintName("fk_members_clubs_club_id");
 
                     b.Navigation("Club");
+                });
+
+            modelBuilder.Entity("UfcX.Api.Domain.MemberConsent", b =>
+                {
+                    b.HasOne("UfcX.Api.Domain.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("RecordedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_member_consents_app_users_recorded_by_user_id");
+
+                    b.HasOne("UfcX.Api.Domain.Member", "Member")
+                        .WithMany()
+                        .HasForeignKey("ClubId", "MemberId")
+                        .HasPrincipalKey("ClubId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_member_consents_members_club_id_member_id");
+
+                    b.Navigation("Member");
                 });
 
             modelBuilder.Entity("UfcX.Api.Domain.MemberUserLink", b =>
