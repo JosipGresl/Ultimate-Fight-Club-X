@@ -68,15 +68,21 @@ jobs:
         run: |
           dotnet tool install --global dotnet-ef --version "10.*"
           echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
-          
+
       - name: Restore API
         run: dotnet restore UfcX.Api/UfcX.Api.csproj
 
       - name: Apply migrations
-        run: dotnet ef database update --project UfcX.Api
+        run: |
+          cd ./UfcX.Api
+          dotnet ef database update 
+          cd ..
 
       - name: Apply migrations
-        run: dotnet ef database update --project UfcX.Api
+        run: |
+          cd ./UfcX.Api
+          dotnet ef database update 
+          cd ..
 
       - name: Load demo data
         run: psql -v ON_ERROR_STOP=1 -f docs/database/demo-data.sql
