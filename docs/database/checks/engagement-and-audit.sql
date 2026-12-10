@@ -5,30 +5,41 @@
 -- runs in its own sub-transaction, so the database is left untouched. Each rule prints
 -- PASS or FAIL as a NOTICE.
 --
+-- A rejected statement must fail with the expected SQLSTATE (23505 unique violation, 23514
+-- check violation, 23503 foreign key violation, 23P01 exclusion violation, 23502 not-null
+-- violation), so a rule cannot "pass" because something else went wrong. If any check
+-- fails, the script ends with an error (exit code 3 with -v ON_ERROR_STOP=1), which is what
+-- makes it usable in CI.
+--
 --     psql -U postgres -d ufcx_dev -f engagement-and-audit.sql
 --
 -- Part of the regression suite together with the other files in this folder: keep it and
 -- run it whenever the schema or the migrations change.
 
-CREATE FUNCTION pg_temp.check_rule(label text, expect_ok boolean, stmt text) RETURNS void
+CREATE TEMP TABLE check_results (label text NOT NULL, passed boolean NOT NULL);
+
+-- expected is 'ok' for a statement that must be accepted, or the SQLSTATE the database must
+-- fail it with (23505 unique, 23514 check, 23503 foreign key, 23P01 exclusion, 23502 not null).
+CREATE FUNCTION pg_temp.check_rule(label text, expected text, stmt text) RETURNS void
 LANGUAGE plpgsql AS $$
 DECLARE
-    outcome text;
+    got text;
+    msg text := '';
 BEGIN
     BEGIN
         EXECUTE stmt;
-        RAISE EXCEPTION 'OK_ROLLBACK';
+        RAISE EXCEPTION 'rollback' USING ERRCODE = 'UF001';
     EXCEPTION WHEN OTHERS THEN
-        IF SQLERRM = 'OK_ROLLBACK' THEN
-            outcome := 'ok';
+        IF SQLSTATE = 'UF001' THEN
+            got := 'ok';
         ELSE
-            outcome := 'error: ' || left(SQLERRM, 90);
+            got := SQLSTATE;
+            msg := left(SQLERRM, 80);
         END IF;
     END;
-    RAISE NOTICE '% | % | %',
-        CASE WHEN (expect_ok AND outcome = 'ok') OR (NOT expect_ok AND outcome LIKE 'error:%')
-             THEN 'PASS' ELSE 'FAIL' END,
-        label, outcome;
+    INSERT INTO check_results VALUES (label, got = expected);
+    RAISE NOTICE '% | % | expected % got % %',
+        CASE WHEN got = expected THEN 'PASS' ELSE 'FAIL' END, label, expected, got, msg;
 END $$;
 
 BEGIN;
@@ -67,80 +78,86 @@ BEGIN
     INSERT INTO push_devices (user_id, platform, token) VALUES (u_device, 'ios', 'tok-device');
 
     -- competitions
-    PERFORM pg_temp.check_rule('competition that ends before it starts is rejected', false,
+    PERFORM pg_temp.check_rule('competition that ends before it starts is rejected', '23514',
         format($f$INSERT INTO competitions (club_id, name, starts_on, ends_on, created_by_user_id) VALUES (%s, 'Bad', CURRENT_DATE + 10, CURRENT_DATE + 5, %s)$f$, c, u_admin));
-    PERFORM pg_temp.check_rule('registration deadline after the start is rejected', false,
+    PERFORM pg_temp.check_rule('registration deadline after the start is rejected', '23514',
         format($f$INSERT INTO competitions (club_id, name, starts_on, registration_deadline, created_by_user_id) VALUES (%s, 'Bad', CURRENT_DATE + 10, CURRENT_DATE + 20, %s)$f$, c, u_admin));
-    PERFORM pg_temp.check_rule('competition with a sport of another club is rejected', false,
+    PERFORM pg_temp.check_rule('competition with a sport of another club is rejected', '23503',
         format($f$INSERT INTO competitions (club_id, sport_id, name, starts_on, created_by_user_id) VALUES (%s, %s, 'Bad', CURRENT_DATE + 10, %s)$f$, c, s_other, u_admin));
-    PERFORM pg_temp.check_rule('competition with a sport of its own club is accepted', true,
+    PERFORM pg_temp.check_rule('competition with a sport of its own club is accepted', 'ok',
         format($f$INSERT INTO competitions (club_id, sport_id, name, starts_on, created_by_user_id) VALUES (%s, %s, 'Good', CURRENT_DATE + 10, %s)$f$, c, s, u_admin));
-    PERFORM pg_temp.check_rule('competition without a sport is accepted', true,
+    PERFORM pg_temp.check_rule('competition without a sport is accepted', 'ok',
         format($f$INSERT INTO competitions (club_id, name, starts_on, created_by_user_id) VALUES (%s, 'Open to all', CURRENT_DATE + 10, %s)$f$, c, u_admin));
-    PERFORM pg_temp.check_rule('competition for a club that does not exist is rejected', false,
+    PERFORM pg_temp.check_rule('competition for a club that does not exist is rejected', '23503',
         format($f$INSERT INTO competitions (club_id, name, starts_on, created_by_user_id) VALUES (-1, 'Nowhere', CURRENT_DATE + 10, %s)$f$, u_admin));
-    PERFORM pg_temp.check_rule('competition created by an unknown user is rejected', false,
+    PERFORM pg_temp.check_rule('competition created by an unknown user is rejected', '23503',
         format($f$INSERT INTO competitions (club_id, name, starts_on, created_by_user_id) VALUES (%s, 'Ghost', CURRENT_DATE + 10, -1)$f$, c));
 
     -- entries
-    PERFORM pg_temp.check_rule('same member twice in one competition is rejected', false,
+    PERFORM pg_temp.check_rule('same member twice in one competition is rejected', '23505',
         format($f$INSERT INTO competition_entries (club_id, competition_id, member_id) VALUES (%s, %s, %s)$f$, c, cmp, m1));
-    PERFORM pg_temp.check_rule('another member in the same competition is accepted', true,
+    PERFORM pg_temp.check_rule('another member in the same competition is accepted', 'ok',
         format($f$INSERT INTO competition_entries (club_id, competition_id, member_id) VALUES (%s, %s, %s)$f$, c, cmp, m2));
-    PERFORM pg_temp.check_rule('unknown entry status is rejected', false,
+    PERFORM pg_temp.check_rule('unknown entry status is rejected', '23514',
         format($f$INSERT INTO competition_entries (club_id, competition_id, member_id, status) VALUES (%s, %s, %s, 'won')$f$, c, cmp, m2));
-    PERFORM pg_temp.check_rule('placement of zero is rejected', false,
+    PERFORM pg_temp.check_rule('placement of zero is rejected', '23514',
         format($f$INSERT INTO competition_entries (club_id, competition_id, member_id, status, placement) VALUES (%s, %s, %s, 'competed', 0)$f$, c, cmp, m2));
-    PERFORM pg_temp.check_rule('entry for a member of another club is rejected', false,
+    PERFORM pg_temp.check_rule('entry for a member of another club is rejected', '23503',
         format($f$INSERT INTO competition_entries (club_id, competition_id, member_id) VALUES (%s, %s, %s)$f$, other_club, cmp_other, m2));
-    PERFORM pg_temp.check_rule('entry for a competition of another club is rejected', false,
+    PERFORM pg_temp.check_rule('entry for a competition of another club is rejected', '23503',
         format($f$INSERT INTO competition_entries (club_id, competition_id, member_id) VALUES (%s, %s, %s)$f$, c, cmp_other, m2));
-    PERFORM pg_temp.check_rule('deleting a competition removes its entries (cascade)', true,
+    PERFORM pg_temp.check_rule('deleting a competition removes its entries (cascade)', 'ok',
         format($f$DELETE FROM competitions WHERE id = %s$f$, cmp));
 
     -- notifications
-    PERFORM pg_temp.check_rule('same notification key for the same recipient is rejected', false,
+    PERFORM pg_temp.check_rule('same notification key for the same recipient is rejected', '23505',
         format($f$INSERT INTO notifications (club_id, recipient_user_id, member_id, type, title, body, dedupe_key) VALUES (%s, %s, %s, 'medical_expiring', 't', 'b', 'medical_expiring:exam-1:7')$f$, c, u_guardian, m1));
-    PERFORM pg_temp.check_rule('same notification key for a different recipient is accepted', true,
+    PERFORM pg_temp.check_rule('same notification key for a different recipient is accepted', 'ok',
         format($f$INSERT INTO notifications (club_id, recipient_user_id, member_id, type, title, body, dedupe_key) VALUES (%s, %s, %s, 'medical_expiring', 't', 'b', 'medical_expiring:exam-1:7')$f$, c, u_trainer, m1));
-    PERFORM pg_temp.check_rule('another reminder threshold for the same recipient is accepted', true,
+    PERFORM pg_temp.check_rule('another reminder threshold for the same recipient is accepted', 'ok',
         format($f$INSERT INTO notifications (club_id, recipient_user_id, member_id, type, title, body, dedupe_key) VALUES (%s, %s, %s, 'medical_expiring', 't', 'b', 'medical_expiring:exam-1:1')$f$, c, u_guardian, m1));
-    PERFORM pg_temp.check_rule('unknown notification type is rejected', false,
+    PERFORM pg_temp.check_rule('unknown notification type is rejected', '23514',
         format($f$INSERT INTO notifications (club_id, recipient_user_id, type, title, body, dedupe_key) VALUES (%s, %s, 'spam', 't', 'b', 'k')$f$, c, u_guardian));
-    PERFORM pg_temp.check_rule('notification about a member of another club is rejected', false,
+    PERFORM pg_temp.check_rule('notification about a member of another club is rejected', '23503',
         format($f$INSERT INTO notifications (club_id, recipient_user_id, member_id, type, title, body, dedupe_key) VALUES (%s, %s, %s, 'custom', 't', 'b', 'k2')$f$, other_club, u_guardian, m1));
-    PERFORM pg_temp.check_rule('notification without a member is accepted', true,
+    PERFORM pg_temp.check_rule('notification without a member is accepted', 'ok',
         format($f$INSERT INTO notifications (club_id, recipient_user_id, type, title, body, dedupe_key) VALUES (%s, %s, 'custom', 't', 'b', 'club-news:1')$f$, c, u_guardian));
-    PERFORM pg_temp.check_rule('deleting a member removes notifications about them (cascade)', true,
+    PERFORM pg_temp.check_rule('deleting a member removes notifications about them (cascade)', 'ok',
         format($f$DELETE FROM members WHERE id = %s$f$, m1));
 
     -- deliveries
-    PERFORM pg_temp.check_rule('same channel twice for one notification is rejected', false,
+    PERFORM pg_temp.check_rule('same channel twice for one notification is rejected', '23505',
         format($f$INSERT INTO notification_deliveries (notification_id, channel) VALUES (%s, 'push')$f$, n1));
-    PERFORM pg_temp.check_rule('another channel for the same notification is accepted', true,
+    PERFORM pg_temp.check_rule('another channel for the same notification is accepted', 'ok',
         format($f$INSERT INTO notification_deliveries (notification_id, channel) VALUES (%s, 'email')$f$, n1));
-    PERFORM pg_temp.check_rule('unknown delivery channel is rejected', false,
+    PERFORM pg_temp.check_rule('unknown delivery channel is rejected', '23514',
         format($f$INSERT INTO notification_deliveries (notification_id, channel) VALUES (%s, 'sms')$f$, n1));
-    PERFORM pg_temp.check_rule('delivery marked sent without a sent time is rejected', false,
+    PERFORM pg_temp.check_rule('delivery marked sent without a sent time is rejected', '23514',
         format($f$INSERT INTO notification_deliveries (notification_id, channel, status) VALUES (%s, 'email', 'sent')$f$, n1));
-    PERFORM pg_temp.check_rule('deleting a notification removes its deliveries (cascade)', true,
+    PERFORM pg_temp.check_rule('deleting a notification removes its deliveries (cascade)', 'ok',
         format($f$DELETE FROM notifications WHERE id = %s$f$, n1));
 
     -- push devices
-    PERFORM pg_temp.check_rule('same device token twice is rejected', false,
+    PERFORM pg_temp.check_rule('same device token twice is rejected', '23505',
         format($f$INSERT INTO push_devices (user_id, platform, token) VALUES (%s, 'android', 'tok-1')$f$, u_trainer));
-    PERFORM pg_temp.check_rule('unknown device platform is rejected', false,
-        format($f$INSERT INTO push_devices (user_id, platform, token) VALUES (%s, 'windows-phone', 'tok-2')$f$, u_trainer));
-    PERFORM pg_temp.check_rule('deleting a user removes their devices (cascade)', true,
+    PERFORM pg_temp.check_rule('unknown device platform is rejected', '23514',
+        format($f$INSERT INTO push_devices (user_id, platform, token) VALUES (%s, 'symbian', 'tok-2')$f$, u_trainer));
+    PERFORM pg_temp.check_rule('deleting a user removes their devices (cascade)', 'ok',
         format($f$DELETE FROM app_users WHERE id = %s$f$, u_device));
 
     -- audit log
-    PERFORM pg_temp.check_rule('audit entry with an IP address and details is accepted', true,
+    PERFORM pg_temp.check_rule('audit entry with an IP address and details is accepted', 'ok',
         format($f$INSERT INTO audit_log (club_id, user_id, action, entity_type, entity_id, ip_address, details) VALUES (%s, %s, 'document.view', 'document', 1, '203.0.113.7'::inet, '{"reason":"check"}')$f$, c, u_admin));
-    PERFORM pg_temp.check_rule('audit entry without an action is rejected', false,
+    PERFORM pg_temp.check_rule('audit entry without an action is rejected', '23502',
         format($f$INSERT INTO audit_log (club_id, user_id, entity_type) VALUES (%s, %s, 'document')$f$, c, u_admin));
-    PERFORM pg_temp.check_rule('audit entry for an unknown club is rejected', false,
+    PERFORM pg_temp.check_rule('audit entry for an unknown club is rejected', '23503',
         $f$INSERT INTO audit_log (club_id, action, entity_type) VALUES (-1, 'x', 'document')$f$);
+
+    IF EXISTS (SELECT 1 FROM check_results WHERE NOT passed) THEN
+        RAISE EXCEPTION '% of % integrity checks failed',
+            (SELECT count(*) FROM check_results WHERE NOT passed), (SELECT count(*) FROM check_results);
+    END IF;
+    RAISE NOTICE 'all % integrity checks passed', (SELECT count(*) FROM check_results);
 END $$;
 
 ROLLBACK;
