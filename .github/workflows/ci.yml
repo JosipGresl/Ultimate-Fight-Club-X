@@ -68,6 +68,12 @@ jobs:
         run: |
           dotnet tool install --global dotnet-ef --version "10.*"
           echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
+          
+      - name: Restore API
+        run: dotnet restore UfcX.Api/UfcX.Api.csproj
+
+      - name: Apply migrations
+        run: dotnet ef database update --project UfcX.Api
 
       - name: Apply migrations
         run: dotnet ef database update --project UfcX.Api
