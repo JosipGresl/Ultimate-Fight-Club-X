@@ -9,6 +9,7 @@ using Microsoft.IdentityModel.Tokens;
 using UfcX.Api.Auth;
 using UfcX.Api.Data;
 using UfcX.Api.Domain;
+using UfcX.Api.Members;
 using UfcX.Core.Auth;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -71,6 +72,7 @@ app.MapGet("/health", async (UfcxDbContext db) =>
         : Results.Problem("Database is not reachable"));
 app.MapAuthEndpoints();
 app.MapInvitationEndpoints();
+app.MapMemberEndpoints();
 
 app.Run();
 

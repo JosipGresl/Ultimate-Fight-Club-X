@@ -9,7 +9,8 @@ using UfcX.Core.Auth;
 
 namespace UfcX.Api.Tests;
 
-public class AuthTests(ApiFixture fixture) : IClassFixture<ApiFixture>
+[Collection(ApiCollection.Name)]
+public class AuthTests(ApiFixture fixture)
 {
     private const string Password = "correct-horse-battery";
 

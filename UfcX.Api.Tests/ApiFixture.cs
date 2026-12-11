@@ -59,7 +59,11 @@ public class ApiFixture : WebApplicationFactory<Program>
     }
 
     /// <summary>Creates an account directly in the database. A null role leaves it without a club.</summary>
-    public async Task<long> AddUserAsync(string email, string password, string? role, bool isActive = true)
+    public Task<long> AddUserAsync(string email, string password, string? role, bool isActive = true) =>
+        AddUserInClubAsync(email, password, role, ClubId, isActive);
+
+    /// <summary>Like AddUserAsync, but the role is given in a specific club.</summary>
+    public async Task<long> AddUserInClubAsync(string email, string password, string? role, long clubId, bool isActive = true)
     {
         using var scope = Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<UfcxDbContext>();
@@ -72,7 +76,7 @@ public class ApiFixture : WebApplicationFactory<Program>
 
         if (role is not null)
         {
-            db.ClubUserRoles.Add(new ClubUserRole { ClubId = ClubId, UserId = user.Id, Role = role });
+            db.ClubUserRoles.Add(new ClubUserRole { ClubId = clubId, UserId = user.Id, Role = role });
             await db.SaveChangesAsync();
         }
 
