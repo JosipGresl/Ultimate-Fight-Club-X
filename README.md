@@ -163,106 +163,32 @@ Principles:
 - **Database constraints are a safety net**, not a replacement for authorization checks.
 - The schema is created with **EF Core migrations**, not by running a SQL script by hand.
 
-### Proposed data model (v2)
+### Data model (v2)
 
-The model below is a proposal for the multi-user version, designed with feedback from a university lecturer. It is not implemented yet. The SQL for it is in [`docs/database/proposed-schema.sql`](docs/database/proposed-schema.sql) and it is meant as a reference for the EF Core entities, not as a script to run in production.
+The multi-user database is implemented as EF Core migrations for PostgreSQL: 26 tables covering members and accounts, sports and groups, attendance, fee plans, membership periods and online payments, documents, consents and medical exams, competitions, and notifications. The full diagrams, the rules and who enforces them, the payment and reminder flows and the data protection notes are in [`docs/database/data-model.md`](docs/database/data-model.md).
 
 ```mermaid
 erDiagram
-    clubs ||--o{ training_groups : "has"
     clubs ||--o{ members : "has"
-    clubs ||--o{ club_user_roles : "grants"
-    app_users ||--o{ club_user_roles : "holds"
-    app_users |o--o| members : "linked account"
-    training_groups ||--o{ group_memberships : "includes"
+    clubs ||--o{ sports : "offers"
+    sports ||--o{ training_groups : "contains"
     members ||--o{ group_memberships : "joins"
-    training_groups ||--o{ training_sessions : "schedules"
-    app_users |o--o{ training_sessions : "leads"
-    training_sessions ||--o{ attendance : "records"
-    members ||--o{ attendance : "attends"
+    training_groups ||--o{ group_memberships : "has"
+    app_users ||--o{ club_user_roles : "holds"
+    app_users ||--o{ member_user_links : "sees"
+    members ||--o{ member_user_links : "visible to"
     members ||--o{ membership_periods : "covered by"
-    membership_periods ||--o{ payments : "paid by"
-
-    clubs {
-        bigint id PK
-        varchar name
-    }
-    app_users {
-        bigint id PK
-        varchar email
-        text password_hash
-        varchar display_name
-        boolean is_active
-    }
-    club_user_roles {
-        bigint club_id PK, FK
-        bigint user_id PK, FK
-        varchar role PK
-    }
-    training_groups {
-        bigint id PK
-        bigint club_id FK
-        varchar name
-        boolean is_active
-    }
-    members {
-        bigint id PK
-        bigint club_id FK
-        bigint linked_user_id FK
-        varchar full_name
-        char oib
-        date date_of_birth
-        date joined_on
-        date left_on
-        varchar membership_category
-        varchar guardian_name
-        boolean guardian_consent
-    }
-    group_memberships {
-        bigint id PK
-        bigint club_id FK
-        bigint group_id FK
-        bigint member_id FK
-        date joined_on
-        date left_on
-    }
-    training_sessions {
-        bigint id PK
-        bigint club_id FK
-        bigint group_id FK
-        bigint trainer_user_id FK
-        timestamptz starts_at
-        timestamptz ends_at
-    }
-    attendance {
-        bigint id PK
-        bigint club_id FK
-        bigint session_id FK
-        bigint member_id FK
-        varchar status
-        bigint recorded_by_user_id FK
-    }
-    membership_periods {
-        bigint id PK
-        bigint club_id FK
-        bigint member_id FK
-        date valid_from
-        date valid_until
-        numeric amount_due
-        char currency
-    }
-    payments {
-        bigint id PK
-        bigint club_id FK
-        bigint membership_period_id FK
-        numeric amount
-        date paid_on
-        varchar payment_method
-        bigint recorded_by_user_id FK
-    }
+    fee_plans ||--o{ membership_periods : "priced by"
+    membership_periods ||--o{ payments : "settled by"
+    members ||--o{ documents : "has"
+    members ||--o{ medical_exams : "had"
+    members ||--o{ member_consents : "gave"
+    members ||--o{ competition_entries : "enters"
+    competitions ||--o{ competition_entries : "has"
+    app_users ||--o{ notifications : "receives"
 ```
 
-`club_id` is repeated on most tables and combined with the id in composite foreign keys, so a record of one club cannot be linked to a record of another club.
+The database enforces the important rules itself (no overlapping memberships, a payment equals the amount due, a scan always belongs to the right member, one reminder per recipient), and a regression suite of 152 checks proves it. The suite runs in CI against a PostgreSQL service container on every Pull Request. The reasoning behind the main choices is recorded in [`docs/architecture/decisions.md`](docs/architecture/decisions.md).
 
 **What changes compared to the current model**
 
@@ -298,6 +224,19 @@ erDiagram
 | **Feature branches, Pull Requests, merge commits** | Readable history; squashing would rewrite hashes of chained branches |
 
 ## Getting started
+
+### Run the database locally
+
+    docker run --name ufcx-db -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=ufcx -p 5432:5432 -d postgres:16
+    docker exec ufcx-db psql -U postgres -c "CREATE DATABASE ufcx_dev"
+
+Make sure you are in the `UfcX.Api` folder and run the following commands to set the connection string and create the schema:
+
+    dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Port=5432;Database=ufcx_dev;Username=postgres;Password=dev"
+    dotnet ef database update 
+
+
+How to load the demo data and run the integrity checks is described in `docs/database/data-model.md`.
 
 ### Try it on Android (no setup)
 
@@ -355,13 +294,19 @@ The same command runs on every Pull Request through GitHub Actions.
 - [x] xUnit tests for `OibValidator` and `FeeStatus`
 - [x] Unit tests for the dashboard calculations
 - [x] GitHub Actions: build and run tests on every Pull Request
-- [ ] Decide the open design questions above (trainer to group, deletion, overlapping periods)
+- [x] Decide the open design questions above (trainer to group, deletion, overlapping periods)
 
 **Phase 3: backend**
-- [ ] ASP.NET Core Web API project, with business logic separated from controllers
-- [ ] EF Core entities and migrations for the proposed model, PostgreSQL in Docker for local development
-- [ ] Integration tests for the API
-- [ ] Move members first, then attendance, then fees from SQLite to the API
+- [x] ASP.NET Core Web API project with EF Core and PostgreSQL
+- [x] Migrations for the full data model (26 tables), with the integrity rules enforced by the database
+- [x] Integrity regression suite (152 checks) run in CI against a PostgreSQL service container
+- [ ] Authentication (ASP.NET Core Identity), roles per club and invitations
+- [ ] Endpoints for members, groups and attendance, with server-side authorisation
+- [ ] Fee plan selection by the number of distinct sports, with unit tests
+- [ ] Online payments with webhooks
+- [ ] Document upload and download with authorisation and an audit trail
+- [ ] Daily reminder job (push and e-mail)
+- [ ] API integration tests
 
 **Phase 4: authentication and authorization**
 - [ ] Login with hashed passwords and tokens
