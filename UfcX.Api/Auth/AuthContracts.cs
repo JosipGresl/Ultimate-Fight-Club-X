@@ -1,0 +1,16 @@
+namespace UfcX.Api.Auth;
+
+public record LoginRequest(string Email, string Password, long? ClubId);
+public record UserInfo(long Id, string Email, string DisplayName, long ClubId, IReadOnlyList<string> Roles);
+public record LoginResponse(string AccessToken, DateTimeOffset ExpiresAt, UserInfo User);
+
+public record AcceptInvitationRequest(string Token, string Password, string DisplayName);
+public record AcceptInvitationResponse(long UserId, string Email);
+
+public record CreateInvitationRequest(string Email, string Role, long? MemberId);
+/// <summary>The token is returned once, here. Only its hash is stored.</summary>
+public record CreateInvitationResponse(long Id, string Token, DateTimeOffset ExpiresAt);
+
+public record LinkedMember(long MemberId, string FullName, string AccessAs);
+public record MeResponse(long UserId, string Email, string DisplayName, long ClubId,
+    IReadOnlyList<string> Roles, IReadOnlyList<LinkedMember> Members);

@@ -1,17 +1,77 @@
+using System.Text;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
+using UfcX.Api.Auth;
 using UfcX.Api.Data;
+using UfcX.Api.Domain;
+using UfcX.Core.Auth;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddDbContext<UfcxDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("Default"))
-           .UseSnakeCaseNamingConvention());
+builder.Services.AddDbContext<UfcxDbContext>(o => o
+    .UseNpgsql(builder.Configuration.GetConnectionString("Default"))
+    .UseSnakeCaseNamingConvention());
+
+builder.Services.AddOptions<JwtOptions>()
+    .Bind(builder.Configuration.GetSection(JwtOptions.Section))
+    .Validate(o => Encoding.UTF8.GetByteCount(o.SigningKey) >= 32, "Jwt:SigningKey mora imati najmanje 32 bajta.")
+    .ValidateOnStart();
+
+var jwt = builder.Configuration.GetSection(JwtOptions.Section).Get<JwtOptions>() ?? new JwtOptions();
+
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(o =>
+    {
+        o.MapInboundClaims = false;   // keep "sub", "role" etc. as written in the token
+        o.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true, ValidIssuer = jwt.Issuer,
+            ValidateAudience = true, ValidAudience = jwt.Audience,
+            ValidateLifetime = true, ClockSkew = TimeSpan.FromSeconds(30),
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.SigningKey)),
+            NameClaimType = AuthClaims.Name,
+            RoleClaimType = AuthClaims.Role
+        };
+    });
+
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy("Admin", p => p.RequireAuthenticatedUser().RequireRole(ClubRoles.Admin))
+    .AddPolicy("Staff", p => p.RequireAuthenticatedUser().RequireRole(ClubRoles.Admin, ClubRoles.Trainer));
+
+var permits = builder.Configuration.GetValue("RateLimiting:AuthPermitsPerMinute", 10);
+builder.Services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.AddPolicy("auth", http => RateLimitPartition.GetFixedWindowLimiter(
+        http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = permits, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+});
+
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<IPasswordHasher<AppUser>, PasswordHasher<AppUser>>();
+builder.Services.AddSingleton<TokenService>();
+builder.Services.AddProblemDetails();
 
 var app = builder.Build();
+
+app.UseExceptionHandler();
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapGet("/health", async (UfcxDbContext db) =>
     await db.Database.CanConnectAsync()
         ? Results.Ok(new { status = "ok" })
         : Results.Problem("Database is not reachable"));
+app.MapAuthEndpoints();
+app.MapInvitationEndpoints();
 
 app.Run();
+
+public partial class Program;

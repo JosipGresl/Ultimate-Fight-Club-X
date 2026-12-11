@@ -29,6 +29,9 @@ jobs:
 
       - name: Test
         run: dotnet test UfcX.Tests/UfcX.Tests.csproj --configuration Release --no-restore
+
+      - name: API integration tests (Testcontainers)
+        run: dotnet test UfcX.Api.Tests/UfcX.Api.Tests.csproj --configuration Release
   database:
     name: Migrations and integrity checks
     runs-on: ubuntu-latest

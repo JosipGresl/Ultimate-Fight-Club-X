@@ -300,7 +300,7 @@ The same command runs on every Pull Request through GitHub Actions.
 - [x] ASP.NET Core Web API project with EF Core and PostgreSQL
 - [x] Migrations for the full data model (26 tables), with the integrity rules enforced by the database
 - [x] Integrity regression suite (152 checks) run in CI against a PostgreSQL service container
-- [ ] Authentication (ASP.NET Core Identity), roles per club and invitations
+- [x] Authentication (JWT, password hashing), roles per club and invitations
 - [ ] Endpoints for members, groups and attendance, with server-side authorisation
 - [ ] Fee plan selection by the number of distinct sports, with unit tests
 - [ ] Online payments with webhooks
@@ -309,8 +309,8 @@ The same command runs on every Pull Request through GitHub Actions.
 - [ ] API integration tests
 
 **Phase 4: authentication and authorization**
-- [ ] Login with hashed passwords and tokens
-- [ ] Roles: administrator and trainer (member accounts later)
+- [x] Login with hashed passwords and tokens
+- [x] Roles: administrator and trainer (member accounts later)
 - [ ] Server-side checks per club, role and trainer's groups
 - [ ] Hide OIB and payments from roles that must not see them
 

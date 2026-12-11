@@ -1,12 +1,6 @@
-﻿namespace UfcX.Api.Domain;
+﻿using UfcX.Core.Auth;
 
-public static class ClubRoles
-{
-    public const string Admin = "admin";
-    public const string Trainer = "trainer";
-    public const string Member = "member";
-    public const string Guardian = "guardian";
-}
+namespace UfcX.Api.Domain;
 
 public static class AttendanceStatus
 {

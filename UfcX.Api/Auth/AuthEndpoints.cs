@@ -1,0 +1,147 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using UfcX.Api.Data;
+using UfcX.Api.Domain;
+using UfcX.Core.Auth;
+
+namespace UfcX.Api.Auth;
+
+public static class AuthEndpoints
+{
+    // Hash of a random password, verified when the e-mail does not exist, so that the
+    // response time does not reveal which e-mails have an account.
+    private static readonly string DummyHash = new PasswordHasher<AppUser>()
+        .HashPassword(new AppUser(), Guid.NewGuid().ToString("N"));
+
+    public static void MapAuthEndpoints(this IEndpointRouteBuilder app)
+    {
+        var auth = app.MapGroup("/api/auth").RequireRateLimiting("auth");
+        auth.MapPost("/login", Login);
+        auth.MapPost("/accept-invitation", AcceptInvitation);
+
+        app.MapGet("/api/me", Me).RequireAuthorization();
+    }
+
+    private static IResult InvalidLogin() =>
+        Results.Problem(title: "Neispravna e-pošta ili lozinka.", statusCode: StatusCodes.Status401Unauthorized);
+
+    private static async Task<IResult> Login(
+        LoginRequest request, UfcxDbContext db, IPasswordHasher<AppUser> hasher, TokenService tokens)
+    {
+        var email = (request.Email ?? "").Trim().ToLower();
+        var user = await db.AppUsers.FirstOrDefaultAsync(u => u.Email.ToLower() == email);
+
+        if (user is null)
+        {
+            hasher.VerifyHashedPassword(new AppUser(), DummyHash, request.Password ?? "");
+            return InvalidLogin();
+        }
+
+        var verdict = hasher.VerifyHashedPassword(user, user.PasswordHash, request.Password ?? "");
+        if (verdict == PasswordVerificationResult.Failed || !user.IsActive)
+            return InvalidLogin();
+
+        var roles = await db.ClubUserRoles.Where(r => r.UserId == user.Id)
+            .Select(r => new { r.ClubId, r.Role }).ToListAsync();
+
+        var (outcome, clubId) = ClubSelection.Choose(roles.Select(r => r.ClubId).Distinct().ToList(), request.ClubId);
+        switch (outcome)
+        {
+            case ClubSelectionOutcome.NoClub:
+                return Results.Problem(title: "Račun nije povezan ni s jednim klubom.", statusCode: StatusCodes.Status403Forbidden);
+            case ClubSelectionOutcome.MustChoose:
+                return Results.Problem(title: "Račun pripada većem broju klubova; navedi clubId.", statusCode: StatusCodes.Status400BadRequest);
+            case ClubSelectionOutcome.NotAllowed:
+                return InvalidLogin();
+        }
+
+        var clubRoles = roles.Where(r => r.ClubId == clubId).Select(r => r.Role).ToList();
+        var (token, expires) = tokens.Create(user, clubId!.Value, clubRoles);
+
+        return Results.Ok(new LoginResponse(token, expires,
+            new UserInfo(user.Id, user.Email, user.DisplayName, clubId.Value, clubRoles)));
+    }
+
+    private static async Task<IResult> AcceptInvitation(
+        AcceptInvitationRequest request, UfcxDbContext db, IPasswordHasher<AppUser> hasher, TimeProvider time)
+    {
+        var errors = new Dictionary<string, string[]>();
+        var passwordError = PasswordRules.Validate(request.Password);
+        if (passwordError is not null) errors["password"] = [passwordError];
+        if (string.IsNullOrWhiteSpace(request.DisplayName)) errors["displayName"] = ["Ime je obavezno."];
+        if (errors.Count > 0) return Results.ValidationProblem(errors);
+
+        // The same answer for "no such token", "used" and "expired": nothing to learn by guessing.
+        IResult Refused() => Results.Problem(title: "Pozivnica nije valjana ili je istekla.", statusCode: StatusCodes.Status400BadRequest);
+
+        var hash = InvitationTokens.Hash(request.Token ?? "");
+        var invitation = await db.Invitations.AsNoTracking().FirstOrDefaultAsync(i => i.TokenHash == hash);
+        if (invitation is null) return Refused();
+
+        var now = time.GetUtcNow();
+        if (InvitationRules.Check(now, invitation.ExpiresAt, invitation.AcceptedAt) != InvitationState.Usable)
+            return Refused();
+
+        var email = invitation.Email.Trim().ToLower();
+        if (await db.AppUsers.AnyAsync(u => u.Email.ToLower() == email))
+            return Results.Problem(title: "Račun s ovom e-poštom već postoji.", statusCode: StatusCodes.Status409Conflict);
+
+        await using var tx = await db.Database.BeginTransactionAsync();
+
+        var user = new AppUser { Email = invitation.Email.Trim(), DisplayName = request.DisplayName.Trim(), IsActive = true };
+        user.PasswordHash = hasher.HashPassword(user, request.Password);
+        db.AppUsers.Add(user);
+
+        try
+        {
+            await db.SaveChangesAsync();
+
+            // Atomic claim: only one concurrent request can flip AcceptedAt from null. The database
+            // requires accepted_at and accepted_user_id to be set together, so both are set at once.
+            var claimed = await db.Invitations
+                .Where(i => i.Id == invitation.Id && i.AcceptedAt == null && i.ExpiresAt > now)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(i => i.AcceptedAt, now)
+                    .SetProperty(i => i.AcceptedUserId, user.Id));
+            if (claimed == 0) return Refused();   // the transaction is rolled back when it is disposed
+
+            db.ClubUserRoles.Add(new ClubUserRole { ClubId = invitation.ClubId, UserId = user.Id, Role = invitation.Role });
+            if (invitation.MemberId is { } memberId)
+                db.MemberUserLinks.Add(new MemberUserLink
+                {
+                    ClubId = invitation.ClubId, MemberId = memberId, UserId = user.Id, AccessAs = invitation.Role
+                });
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            return Results.Problem(title: "Račun s ovom e-poštom već postoji.", statusCode: StatusCodes.Status409Conflict);
+        }
+
+        return Results.Created($"/api/me", new AcceptInvitationResponse(user.Id, user.Email));
+    }
+
+    private static async Task<IResult> Me(System.Security.Claims.ClaimsPrincipal principal, UfcxDbContext db)
+    {
+        var userId = principal.GetUserId();
+        var clubId = principal.GetClubId();
+
+        var user = await db.AppUsers.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId && u.IsActive);
+        if (user is null) return Results.Unauthorized();
+
+        // Roles are read from the database, not trusted from the token: a revoked role works at once.
+        var roles = await db.ClubUserRoles.Where(r => r.UserId == userId && r.ClubId == clubId)
+            .Select(r => r.Role).ToListAsync();
+        if (roles.Count == 0) return Results.Forbid();
+
+        var members = await db.MemberUserLinks
+            .Where(l => l.UserId == userId && l.ClubId == clubId)
+            .Join(db.Members, l => new { l.ClubId, l.MemberId }, m => new { m.ClubId, MemberId = m.Id },
+                (l, m) => new LinkedMember(m.Id, m.FullName, l.AccessAs))
+            .ToListAsync();
+
+        return Results.Ok(new MeResponse(user.Id, user.Email, user.DisplayName, clubId, roles, members));
+    }
+}
