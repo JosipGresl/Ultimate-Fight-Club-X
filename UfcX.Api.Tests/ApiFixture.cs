@@ -18,6 +18,7 @@ public class ApiFixture : WebApplicationFactory<Program>
     public const string AdminEmail = "admin@test.example";
     public const string AdminPassword = "correct-horse-battery";
 
+    private readonly string _storageRoot = Path.Combine(Path.GetTempPath(), "ufcx-tests-" + Guid.NewGuid().ToString("N"));
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:16").Build();
 
     public long ClubId { get; private set; }
@@ -30,6 +31,7 @@ public class ApiFixture : WebApplicationFactory<Program>
         // Program.cs reads its configuration while the host is being built, so the values are
         // supplied as environment variables before the host is created.
         Environment.SetEnvironmentVariable("ConnectionStrings__Default", _postgres.GetConnectionString());
+        Environment.SetEnvironmentVariable("Storage__Root", _storageRoot);
         Environment.SetEnvironmentVariable("Jwt__SigningKey", "test-signing-key-for-integration-tests-only-0123456789");
         Environment.SetEnvironmentVariable("RateLimiting__AuthPermitsPerMinute", "10000");
 
@@ -105,6 +107,9 @@ public class ApiFixture : WebApplicationFactory<Program>
     {
         base.Dispose(disposing);
         if (disposing)
+        {
             _postgres.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            try { if (Directory.Exists(_storageRoot)) Directory.Delete(_storageRoot, recursive: true); } catch (IOException) { }
+        }
     }
 }
