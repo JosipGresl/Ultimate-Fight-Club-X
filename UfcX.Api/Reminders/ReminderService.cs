@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using UfcX.Api.Data;
 using UfcX.Api.Domain;
+using UfcX.Api.Notifications;
 using UfcX.Core.Reminders;
 
 namespace UfcX.Api.Reminders;
@@ -92,20 +93,10 @@ public class ReminderService(UfcxDbContext db, TimeProvider time)
             if (!recipients.TryGetValue(ev.MemberId, out var users)) continue;
             foreach (var userId in users)
             {
-                // ON CONFLICT DO NOTHING makes this safe to repeat and safe if two runs overlap.
-                var ids = await db.Database.SqlQuery<long>($"""
-                    INSERT INTO notifications (club_id, recipient_user_id, member_id, type, title, body, related_date, dedupe_key)
-                    VALUES ({clubId}, {userId}, {ev.MemberId}, {ev.Type}, {ev.Title}, {ev.Body}, {ev.RelatedDate}, {ev.Key})
-                    ON CONFLICT (recipient_user_id, dedupe_key) DO NOTHING
-                    RETURNING id AS "Value"
-                    """).ToListAsync(ct);
-
-                if (ids.Count == 0) { existing++; continue; }
-
-                // One delivery row per channel; a sender later picks them up.
-                await db.Database.ExecuteSqlInterpolatedAsync(
-                    $"INSERT INTO notification_deliveries (notification_id, channel) VALUES ({ids[0]}, 'push'), ({ids[0]}, 'email')", ct);
-                created++;
+                // A notice that already exists is skipped, so running the job again changes nothing.
+                var written = await NotificationWriter.TryWriteAsync(
+                    db, clubId, userId, ev.MemberId, ev.Type, ev.Title, ev.Body, ev.RelatedDate, ev.Key, ct);
+                if (written) created++; else existing++;
             }
         }
 
