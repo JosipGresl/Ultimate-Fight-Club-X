@@ -9,6 +9,7 @@ using Microsoft.IdentityModel.Tokens;
 using UfcX.Api.Auth;
 using UfcX.Api.Data;
 using UfcX.Api.Domain;
+using UfcX.Api.Fees;
 using UfcX.Api.Groups;
 using UfcX.Api.Members;
 using UfcX.Core.Auth;
@@ -75,6 +76,7 @@ app.MapAuthEndpoints();
 app.MapInvitationEndpoints();
 app.MapMemberEndpoints();
 app.MapGroupEndpoints();
+app.MapFeeEndpoints();
 
 app.Run();
 
