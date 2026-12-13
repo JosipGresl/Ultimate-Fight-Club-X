@@ -301,8 +301,8 @@ The same command runs on every Pull Request through GitHub Actions.
 - [x] Migrations for the full data model (26 tables), with the integrity rules enforced by the database
 - [x] Integrity regression suite (152 checks) run in CI against a PostgreSQL service container
 - [x] Authentication (JWT, password hashing), roles per club and invitations
-- [ ] Endpoints for members, groups and attendance, with server-side authorisation
-- [ ] Fee plan selection by the number of distinct sports, with unit tests
+- [x] Endpoints for members, groups and attendance, with server-side authorisation
+- [x] Fee plan selection by the number of distinct sports, with unit tests
 - [ ] Online payments with webhooks
 - [ ] Document upload and download with authorisation and an audit trail
 - [ ] Daily reminder job (push and e-mail)
