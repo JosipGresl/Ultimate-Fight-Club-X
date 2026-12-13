@@ -21,6 +21,7 @@ public class CompetitionConfiguration : IEntityTypeConfiguration<Competition>
 
         b.Property(x => x.Name).HasMaxLength(200).IsRequired();
         b.Property(x => x.Location).HasMaxLength(200);
+        b.Property(x => x.ExternalUrl).HasMaxLength(500);
         b.Property(x => x.IsPublished).HasDefaultValue(false).ValueGeneratedNever();
         b.Property(x => x.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
 

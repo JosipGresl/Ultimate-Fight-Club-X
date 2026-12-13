@@ -7,11 +7,13 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using UfcX.Api.Auth;
+using UfcX.Api.Competitions;
 using UfcX.Api.Data;
 using UfcX.Api.Domain;
 using UfcX.Api.Documents;
 using UfcX.Api.Fees;
 using UfcX.Api.Groups;
+using UfcX.Api.Me;
 using UfcX.Api.Members;
 using UfcX.Api.Reminders;
 using UfcX.Core.Auth;
@@ -85,6 +87,8 @@ app.MapGroupEndpoints();
 app.MapFeeEndpoints();
 app.MapDocumentEndpoints();
 app.MapReminderEndpoints();
+app.MapCompetitionEndpoints();
+app.MapMeEndpoints();
 
 app.Run();
 
