@@ -9,3 +9,6 @@ obj/
 
 # OS-generated files
 .DS_Store
+
+# Uploaded scans (health data) must never be committed
+App_Data/

@@ -9,6 +9,7 @@ using Microsoft.IdentityModel.Tokens;
 using UfcX.Api.Auth;
 using UfcX.Api.Data;
 using UfcX.Api.Domain;
+using UfcX.Api.Documents;
 using UfcX.Api.Fees;
 using UfcX.Api.Groups;
 using UfcX.Api.Members;
@@ -56,6 +57,8 @@ builder.Services.AddRateLimiter(o =>
         _ => new FixedWindowRateLimiterOptions { PermitLimit = permits, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
 });
 
+builder.Services.Configure<StorageOptions>(builder.Configuration.GetSection(StorageOptions.Section));
+builder.Services.AddSingleton<IFileStore, LocalFileStore>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<IPasswordHasher<AppUser>, PasswordHasher<AppUser>>();
 builder.Services.AddSingleton<TokenService>();
@@ -77,6 +80,7 @@ app.MapInvitationEndpoints();
 app.MapMemberEndpoints();
 app.MapGroupEndpoints();
 app.MapFeeEndpoints();
+app.MapDocumentEndpoints();
 
 app.Run();
 
