@@ -9,6 +9,7 @@ using Microsoft.IdentityModel.Tokens;
 using UfcX.Api.Auth;
 using UfcX.Api.Data;
 using UfcX.Api.Domain;
+using UfcX.Api.Groups;
 using UfcX.Api.Members;
 using UfcX.Core.Auth;
 
@@ -73,6 +74,7 @@ app.MapGet("/health", async (UfcxDbContext db) =>
 app.MapAuthEndpoints();
 app.MapInvitationEndpoints();
 app.MapMemberEndpoints();
+app.MapGroupEndpoints();
 
 app.Run();
 

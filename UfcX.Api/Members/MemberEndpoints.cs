@@ -25,7 +25,7 @@ public static class MemberEndpoints
     /// The members this account may see. Everything below goes through here, so a member outside
     /// the scope looks the same as one that does not exist (404, never 403).
     /// </summary>
-    private static IQueryable<Member> Visible(UfcxDbContext db, ClaimsPrincipal user)
+    internal static IQueryable<Member> Visible(UfcxDbContext db, ClaimsPrincipal user)
     {
         var clubId = user.GetClubId();
         var userId = user.GetUserId();
