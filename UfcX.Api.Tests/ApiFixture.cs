@@ -21,6 +21,9 @@ public class ApiFixture : WebApplicationFactory<Program>
     private readonly string _storageRoot = Path.Combine(Path.GetTempPath(), "ufcx-tests-" + Guid.NewGuid().ToString("N"));
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:16").Build();
 
+    /// <summary>The secret the fake payment provider signs its webhooks with; the tests sign with the same one.</summary>
+    public const string WebhookSecret = "test-webhook-secret-for-integration-tests";
+
     public long ClubId { get; private set; }
     public long AdminUserId { get; private set; }
 
@@ -34,6 +37,8 @@ public class ApiFixture : WebApplicationFactory<Program>
         Environment.SetEnvironmentVariable("Storage__Root", _storageRoot);
         Environment.SetEnvironmentVariable("Jwt__SigningKey", "test-signing-key-for-integration-tests-only-0123456789");
         Environment.SetEnvironmentVariable("RateLimiting__AuthPermitsPerMinute", "10000");
+        Environment.SetEnvironmentVariable("Payments__Provider", "fake");
+        Environment.SetEnvironmentVariable("Payments__WebhookSecret", WebhookSecret);
 
         using var scope = Services.CreateScope();   // creates the host
         var db = scope.ServiceProvider.GetRequiredService<UfcxDbContext>();

@@ -15,6 +15,7 @@ using UfcX.Api.Fees;
 using UfcX.Api.Groups;
 using UfcX.Api.Me;
 using UfcX.Api.Members;
+using UfcX.Api.Payments;
 using UfcX.Api.Reminders;
 using UfcX.Core.Auth;
 
@@ -65,6 +66,25 @@ builder.Services.AddSingleton<IFileStore, LocalFileStore>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<IPasswordHasher<AppUser>, PasswordHasher<AppUser>>();
 builder.Services.AddScoped<ReminderService>();
+
+// Online card payments. Nothing is enabled unless a provider is named in the configuration.
+var paymentProvider = builder.Configuration["Payments:Provider"];
+if (!string.IsNullOrWhiteSpace(paymentProvider))
+{
+    if (paymentProvider == "fake")
+    {
+        if (builder.Environment.IsProduction())
+            throw new InvalidOperationException("The fake payment provider must not be used in production.");
+        var webhookSecret = builder.Configuration["Payments:WebhookSecret"];
+        if (string.IsNullOrWhiteSpace(webhookSecret))
+            throw new InvalidOperationException("Payments:WebhookSecret is not set.");
+        builder.Services.AddSingleton<IPaymentProvider>(new FakePaymentProvider(webhookSecret));
+    }
+    else
+    {
+        throw new InvalidOperationException($"Unknown payment provider: {paymentProvider}");
+    }
+}
 builder.Services.AddHostedService<ReminderWorker>();
 builder.Services.AddSingleton<TokenService>();
 builder.Services.AddProblemDetails();
@@ -87,6 +107,7 @@ app.MapGroupEndpoints();
 app.MapFeeEndpoints();
 app.MapDocumentEndpoints();
 app.MapReminderEndpoints();
+app.MapPaymentEndpoints();
 app.MapCompetitionEndpoints();
 app.MapMeEndpoints();
 
