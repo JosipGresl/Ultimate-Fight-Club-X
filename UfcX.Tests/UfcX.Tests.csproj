@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\UfcX.Core\UfcX.Core.csproj" />
+    <ProjectReference Include="..\UfcX.Client\UfcX.Client.csproj" />
   </ItemGroup>
 
 </Project>
