@@ -334,6 +334,11 @@ namespace UfcX.Api.Data.Migrations
                         .HasColumnType("date")
                         .HasColumnName("ends_on");
 
+                    b.Property<string>("ExternalUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("external_url");
+
                     b.Property<bool>("IsPublished")
                         .HasColumnType("boolean")
                         .HasDefaultValue(false)

@@ -64,6 +64,8 @@ public class Competition
     public DateOnly? EndsOn { get; set; }
     public DateOnly? RegistrationDeadline { get; set; }
     public string? Description { get; set; }
+    // Link to the event page (Smoothcomp); signing up happens there.
+    public string? ExternalUrl { get; set; }
     public bool IsPublished { get; set; }
     public long CreatedByUserId { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
