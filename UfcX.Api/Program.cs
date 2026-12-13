@@ -21,6 +21,11 @@ using UfcX.Core.Auth;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Demo accounts with a published password: only ever on a developer's own machine.
+var devSeed = builder.Configuration.GetValue<bool>(DevSeed.ConfigKey);
+if (devSeed && !builder.Environment.IsDevelopment())
+    throw new InvalidOperationException($"{DevSeed.ConfigKey} may only be used in the Development environment.");
+
 builder.Services.AddDbContext<UfcxDbContext>(o => o
     .UseNpgsql(builder.Configuration.GetConnectionString("Default"))
     .UseSnakeCaseNamingConvention());
@@ -90,6 +95,12 @@ builder.Services.AddSingleton<TokenService>();
 builder.Services.AddProblemDetails();
 
 var app = builder.Build();
+
+if (devSeed)
+{
+    using var seedScope = app.Services.CreateScope();
+    await DevSeed.RunAsync(seedScope.ServiceProvider);
+}
 
 app.UseExceptionHandler();
 app.UseRateLimiter();

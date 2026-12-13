@@ -4,6 +4,10 @@
              x:Class="Ultimate_Fight_Club_X.DashboardPage"
              Title="Pregled">
 
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="Odjava" Command="{Binding SignOutCommand}" />
+    </ContentPage.ToolbarItems>
+
     <ScrollView>
         <VerticalStackLayout Padding="16" Spacing="12">
 

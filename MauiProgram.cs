@@ -1,4 +1,5 @@
 ﻿using Microsoft.Extensions.Logging;
+using UfcX.Client;
 using Ultimate_Fight_Club_X.Services;
 using Ultimate_Fight_Club_X.ViewModels;
 
@@ -36,6 +37,22 @@ namespace Ultimate_Fight_Club_X
             builder.Services.AddTransient<MemberDetailPage>();
             builder.Services.AddTransient<DashboardViewModel>();
             builder.Services.AddTransient<DashboardPage>();
+
+            // Talking to the API: the address comes from ServerSettings, the token from secure storage
+            builder.Services.AddSingleton<ServerSettings>();
+            builder.Services.AddSingleton<ITokenStore, SecureTokenStore>();
+            builder.Services.AddSingleton(sp => new ApiClient(
+                new HttpClient(new ServerAddressHandler(sp.GetRequiredService<ServerSettings>()))
+                {
+                    BaseAddress = new Uri("http://server.invalid/"),   // replaced per request by ServerAddressHandler
+                    Timeout = TimeSpan.FromSeconds(30)
+                },
+                sp.GetRequiredService<ITokenStore>()));
+            builder.Services.AddSingleton<AppNavigator>();
+            builder.Services.AddTransient<LoginViewModel>();
+            builder.Services.AddTransient<LoginPage>();
+            builder.Services.AddTransient<MemberHomeViewModel>();
+            builder.Services.AddTransient<MemberHomePage>();
             return builder.Build();
         }
     }
