@@ -303,16 +303,18 @@ The same command runs on every Pull Request through GitHub Actions.
 - [x] Authentication (JWT, password hashing), roles per club and invitations
 - [x] Endpoints for members, groups and attendance, with server-side authorisation
 - [x] Fee plan selection by the number of distinct sports, with unit tests
-- [ ] Online payments with webhooks
-- [ ] Document upload and download with authorisation and an audit trail
-- [ ] Daily reminder job (push and e-mail)
-- [ ] API integration tests
+- [x] Online card payments with a signed webhook, behind a provider interface
+- [x] Document upload and download with authorisation and an audit trail
+- [x] Daily reminder job that writes in-app notices for members, guardians and trainers
+- [ ] Sending the notices as push and e-mail
+- [x] Competitions list with Smoothcomp links and results, and a per-member overview endpoint
+- [x] API integration tests (Testcontainers)
 
 **Phase 4: authentication and authorization**
 - [x] Login with hashed passwords and tokens
-- [x] Roles: administrator and trainer (member accounts later)
-- [ ] Server-side checks per club, role and trainer's groups
-- [ ] Hide OIB and payments from roles that must not see them
+- [x] Roles: administrator, trainer, member and guardian
+- [x] Server-side checks per club, role and trainer's groups
+- [x] Hide OIB and payments from roles that must not see them
 
 **Phase 5: clients**
 - [ ] MAUI app talks to the API instead of SQLite
@@ -321,8 +323,8 @@ The same command runs on every Pull Request through GitHub Actions.
 
 **Later**
 - [ ] Export of the member list (CSV/PDF)
-- [ ] Fee reminders
-- [ ] Belt progress and competitions
+- [x] Fee reminders (in-app notices)
+- [ ] Belt progress
 - [ ] Several clubs in one installation
 - [ ] Architecture decision records (ADRs) for the major choices
 
