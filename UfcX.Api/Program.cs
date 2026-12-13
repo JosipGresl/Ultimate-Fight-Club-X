@@ -13,6 +13,7 @@ using UfcX.Api.Documents;
 using UfcX.Api.Fees;
 using UfcX.Api.Groups;
 using UfcX.Api.Members;
+using UfcX.Api.Reminders;
 using UfcX.Core.Auth;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -61,6 +62,8 @@ builder.Services.Configure<StorageOptions>(builder.Configuration.GetSection(Stor
 builder.Services.AddSingleton<IFileStore, LocalFileStore>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<IPasswordHasher<AppUser>, PasswordHasher<AppUser>>();
+builder.Services.AddScoped<ReminderService>();
+builder.Services.AddHostedService<ReminderWorker>();
 builder.Services.AddSingleton<TokenService>();
 builder.Services.AddProblemDetails();
 
@@ -81,6 +84,7 @@ app.MapMemberEndpoints();
 app.MapGroupEndpoints();
 app.MapFeeEndpoints();
 app.MapDocumentEndpoints();
+app.MapReminderEndpoints();
 
 app.Run();
 
