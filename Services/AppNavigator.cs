@@ -1,0 +1,56 @@
+using UfcX.Client;
+
+namespace Ultimate_Fight_Club_X.Services;
+
+/// <summary>
+/// Decides which part of the app is on screen: the login page, the staff app (tabs) or the member home.
+/// The root page is replaced, so there is no back button from the app to the login page.
+/// </summary>
+public class AppNavigator(IServiceProvider services, ApiClient api)
+{
+    /// <summary>The window whose page is replaced. Set by App as soon as the window is created.</summary>
+    public Window? Window { get; set; }
+
+    /// <summary>Runs once at start: straight into the app if the saved token is still good.</summary>
+    public async Task StartAsync()
+    {
+        try
+        {
+            if (!await api.IsSignedInAsync())
+            {
+                ShowLogin();
+                return;
+            }
+
+            var overview = await api.GetOverviewAsync();
+            ShowHome(overview.Roles);
+        }
+        catch (Exception)
+        {
+            // Server off, no network, refused token, unreadable storage: whatever went wrong, the person
+            // must end up on a screen they can use, never on the loading page.
+            ShowLogin();
+        }
+    }
+
+    public void ShowHome(IEnumerable<string> roles) =>
+        SetRoot(StaffRoles.IsStaff(roles)
+            ? new AppShell()
+            : new NavigationPage(services.GetRequiredService<MemberHomePage>()));
+
+    public void ShowLogin() =>
+        SetRoot(new NavigationPage(services.GetRequiredService<LoginPage>()));
+
+    public async Task SignOutAsync()
+    {
+        await api.LogoutAsync();
+        ShowLogin();
+    }
+
+    private void SetRoot(Page page) =>
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            var window = Window ?? Application.Current?.Windows.FirstOrDefault();
+            if (window is not null) window.Page = page;
+        });
+}

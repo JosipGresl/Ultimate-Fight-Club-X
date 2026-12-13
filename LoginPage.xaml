@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Ultimate_Fight_Club_X.LoginPage"
+             Title="Prijava"
+             Shell.NavBarIsVisible="False">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="24" Spacing="12" VerticalOptions="Center">
+
+            <Label Text="Ultimate Fight Club X" Style="{StaticResource Headline}" HorizontalOptions="Center" />
+
+            <Label Text="Adresa poslužitelja" />
+            <Entry Text="{Binding ServerAddress}" Keyboard="Url" Placeholder="https://moj-server.hr" />
+
+            <Label Text="E-pošta" />
+            <Entry Text="{Binding Email}" Keyboard="Email" />
+
+            <Label Text="Lozinka" />
+            <Entry Text="{Binding Password}" IsPassword="True" ReturnCommand="{Binding SignInCommand}" />
+
+            <Label Text="{Binding ErrorMessage}" TextColor="Red" />
+
+            <Button Text="Prijava" Command="{Binding SignInCommand}" IsEnabled="{Binding IsNotBusy}" />
+            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

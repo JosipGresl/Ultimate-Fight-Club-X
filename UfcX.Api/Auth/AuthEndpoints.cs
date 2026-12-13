@@ -23,6 +23,13 @@ public static class AuthEndpoints
         app.MapGet("/api/me", Me).RequireAuthorization();
     }
 
+    /// <summary>A stored value that is not a real hash (a placeholder, a bad import) is a failed login, not a server error.</summary>
+    private static PasswordVerificationResult Verify(IPasswordHasher<AppUser> hasher, AppUser user, string password)
+    {
+        try { return hasher.VerifyHashedPassword(user, user.PasswordHash, password); }
+        catch (FormatException) { return PasswordVerificationResult.Failed; }
+    }
+
     private static IResult InvalidLogin() =>
         Results.Problem(title: "Neispravna e-pošta ili lozinka.", statusCode: StatusCodes.Status401Unauthorized);
 
@@ -38,7 +45,7 @@ public static class AuthEndpoints
             return InvalidLogin();
         }
 
-        var verdict = hasher.VerifyHashedPassword(user, user.PasswordHash, request.Password ?? "");
+        var verdict = Verify(hasher, user, request.Password ?? "");
         if (verdict == PasswordVerificationResult.Failed || !user.IsActive)
             return InvalidLogin();
 

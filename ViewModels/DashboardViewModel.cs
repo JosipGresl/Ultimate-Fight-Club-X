@@ -24,6 +24,7 @@ public class InactiveItem
 public partial class DashboardViewModel : ObservableObject
 {
     private readonly IMemberRepository _database;
+    private readonly AppNavigator _navigator;
 
     public ObservableCollection<BarItem> RevenueBars { get; } = new();
     public ObservableCollection<BarItem> GroupBars { get; } = new();
@@ -35,10 +36,14 @@ public partial class DashboardViewModel : ObservableObject
     [ObservableProperty] private string revenueThisMonthText = "0.00 EUR";
     [ObservableProperty] private bool hasInactive;
 
-    public DashboardViewModel(IMemberRepository database)
+    public DashboardViewModel(IMemberRepository database, AppNavigator navigator)
     {
         _database = database;
+        _navigator = navigator;
     }
+
+    [RelayCommand]
+    private Task SignOutAsync() => _navigator.SignOutAsync();
 
     [RelayCommand]
     public async Task LoadAsync()

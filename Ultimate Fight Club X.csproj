@@ -126,6 +126,7 @@
 		<None Remove="UfcX.Client\**" />
 	</ItemGroup>
 	<ItemGroup>
+	  <ProjectReference Include="UfcX.Client\UfcX.Client.csproj" />
 	  <ProjectReference Include="UfcX.Core\UfcX.Core.csproj" />
 	</ItemGroup>
 	<ItemGroup>
