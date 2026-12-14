@@ -2,14 +2,38 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="Ultimate_Fight_Club_X.MemberHomePage"
-             Title="Moj profil">
+             Title="Profil">
 
-    <ScrollView>
-        <VerticalStackLayout Padding="16" Spacing="12">
-            <Label Text="{Binding Greeting}" Style="{StaticResource Headline}" />
-            <Label Text="{Binding Summary}" />
-            <Label Text="{Binding ErrorMessage}" TextColor="Red" />
-            <Button Text="Odjava" Command="{Binding SignOutCommand}" />
-        </VerticalStackLayout>
-    </ScrollView>
+    <RefreshView IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
+        <ScrollView>
+            <VerticalStackLayout Padding="16" Spacing="12">
+
+                <Label Text="{Binding Greeting}" Style="{StaticResource Headline}" />
+                <Label Text="{Binding UnreadText}" />
+                <Label Text="{Binding ErrorMessage}" TextColor="Red" />
+
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Members}" Spacing="12">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate>
+                            <Border Padding="12" StrokeThickness="1">
+                                <Border.StrokeShape>
+                                    <RoundRectangle CornerRadius="10" />
+                                </Border.StrokeShape>
+                                <VerticalStackLayout Spacing="6">
+                                    <Label Text="{Binding FullName}" FontSize="20" FontAttributes="Bold" />
+                                    <Label Text="{Binding RoleText}" TextColor="Gray" />
+                                    <Label Text="{Binding GroupsText}" TextColor="Gray" />
+                                    <Label Text="{Binding MembershipText}" TextColor="{Binding MembershipColor}" FontAttributes="Bold" />
+                                    <Label Text="{Binding MedicalText}" TextColor="{Binding MedicalColor}" FontAttributes="Bold" />
+                                    <Label Text="{Binding ConsentText}" TextColor="{Binding ConsentColor}" FontAttributes="Bold" />
+                                </VerticalStackLayout>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+
+                <Button Text="Odjava" Command="{Binding SignOutCommand}" />
+            </VerticalStackLayout>
+        </ScrollView>
+    </RefreshView>
 </ContentPage>

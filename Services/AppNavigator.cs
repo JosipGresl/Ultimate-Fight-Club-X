@@ -36,7 +36,7 @@ public class AppNavigator(IServiceProvider services, ApiClient api)
     public void ShowHome(IEnumerable<string> roles) =>
         SetRoot(StaffRoles.IsStaff(roles)
             ? new AppShell()
-            : new NavigationPage(services.GetRequiredService<MemberHomePage>()));
+            : new NavigationPage(services.GetRequiredService<MemberTabsPage>()));
 
     public void ShowLogin() =>
         SetRoot(new NavigationPage(services.GetRequiredService<LoginPage>()));

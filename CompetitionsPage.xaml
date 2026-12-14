@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Ultimate_Fight_Club_X.CompetitionsPage"
+             Title="Natjecanja">
+
+    <RefreshView IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
+        <ScrollView>
+            <VerticalStackLayout Padding="16" Spacing="12">
+
+                <Label Text="{Binding ErrorMessage}" TextColor="Red" />
+
+                <Label Text="Nadolazeća natjecanja" Style="{StaticResource SubHeadline}" />
+
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Upcoming}" Spacing="12">
+                    <BindableLayout.EmptyView>
+                        <Label Text="Trenutno nema objavljenih natjecanja." TextColor="Gray" />
+                    </BindableLayout.EmptyView>
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate>
+                            <Border Padding="12" StrokeThickness="1">
+                                <Border.StrokeShape>
+                                    <RoundRectangle CornerRadius="10" />
+                                </Border.StrokeShape>
+                                <VerticalStackLayout Spacing="4">
+                                    <Label Text="{Binding Name}" FontSize="18" FontAttributes="Bold" />
+                                    <Label Text="{Binding WhenText}" />
+                                    <Label Text="{Binding Location}" TextColor="Gray" />
+                                    <Label Text="{Binding PhaseText}" FontAttributes="Bold" />
+                                    <Label Text="{Binding Description}" />
+                                    <Button Text="Otvori stranicu natjecanja" IsVisible="{Binding HasLink}" Clicked="OnOpenLink" />
+                                </VerticalStackLayout>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+
+                <Label Text="Moji nastupi" Style="{StaticResource SubHeadline}" Margin="0,12,0,0" />
+
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding History}" Spacing="12">
+                    <BindableLayout.EmptyView>
+                        <Label Text="Još nema zabilježenih nastupa." TextColor="Gray" />
+                    </BindableLayout.EmptyView>
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate>
+                            <Border Padding="12" StrokeThickness="1">
+                                <Border.StrokeShape>
+                                    <RoundRectangle CornerRadius="10" />
+                                </Border.StrokeShape>
+                                <VerticalStackLayout Spacing="4">
+                                    <Label Text="{Binding Title}" FontSize="16" FontAttributes="Bold" />
+                                    <Label Text="{Binding WhenText}" TextColor="Gray" />
+                                    <Label Text="{Binding StatusText}" />
+                                    <Label Text="{Binding ResultText}" />
+                                </VerticalStackLayout>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+
+            </VerticalStackLayout>
+        </ScrollView>
+    </RefreshView>
+</ContentPage>
