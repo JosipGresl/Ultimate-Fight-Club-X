@@ -115,6 +115,7 @@ app.MapAuthEndpoints();
 app.MapInvitationEndpoints();
 app.MapMemberEndpoints();
 app.MapGroupEndpoints();
+app.MapGroupMembershipEndpoints();
 app.MapFeeEndpoints();
 app.MapDocumentEndpoints();
 app.MapReminderEndpoints();
