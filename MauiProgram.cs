@@ -53,6 +53,11 @@ namespace Ultimate_Fight_Club_X
             builder.Services.AddTransient<LoginPage>();
             builder.Services.AddTransient<MemberHomeViewModel>();
             builder.Services.AddTransient<MemberHomePage>();
+            builder.Services.AddTransient<NotificationsViewModel>();
+            builder.Services.AddTransient<NotificationsPage>();
+            builder.Services.AddTransient<CompetitionsViewModel>();
+            builder.Services.AddTransient<CompetitionsPage>();
+            builder.Services.AddTransient<MemberTabsPage>();
             return builder.Build();
         }
     }
