@@ -6,7 +6,7 @@ namespace Ultimate_Fight_Club_X.Services;
 /// Decides which part of the app is on screen: the login page, the staff app (tabs) or the member home.
 /// The root page is replaced, so there is no back button from the app to the login page.
 /// </summary>
-public class AppNavigator(IServiceProvider services, ApiClient api)
+public class AppNavigator(IServiceProvider services, ApiClient api, UserContext user)
 {
     /// <summary>The window whose page is replaced. Set by App as soon as the window is created.</summary>
     public Window? Window { get; set; }
@@ -33,13 +33,20 @@ public class AppNavigator(IServiceProvider services, ApiClient api)
         }
     }
 
-    public void ShowHome(IEnumerable<string> roles) =>
-        SetRoot(StaffRoles.IsStaff(roles)
+    public void ShowHome(IEnumerable<string> roles)
+    {
+        var list = roles.ToList();
+        user.Set(list);
+        SetRoot(StaffRoles.IsStaff(list)
             ? new AppShell()
             : new NavigationPage(services.GetRequiredService<MemberTabsPage>()));
+    }
 
-    public void ShowLogin() =>
+    public void ShowLogin()
+    {
+        user.Clear();
         SetRoot(new NavigationPage(services.GetRequiredService<LoginPage>()));
+    }
 
     public async Task SignOutAsync()
     {
