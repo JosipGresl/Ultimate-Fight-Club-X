@@ -48,7 +48,14 @@ namespace Ultimate_Fight_Club_X
                     Timeout = TimeSpan.FromSeconds(30)
                 },
                 sp.GetRequiredService<ITokenStore>()));
+            builder.Services.AddSingleton<UserContext>();
             builder.Services.AddSingleton<AppNavigator>();
+            builder.Services.AddTransient<ApiMembersViewModel>();
+            builder.Services.AddTransient<ApiMembersPage>();
+            builder.Services.AddTransient<ApiMemberDetailViewModel>();
+            builder.Services.AddTransient<ApiMemberDetailPage>();
+            builder.Services.AddTransient<ApiMemberFormViewModel>();
+            builder.Services.AddTransient<ApiMemberFormPage>();
             builder.Services.AddTransient<LoginViewModel>();
             builder.Services.AddTransient<LoginPage>();
             builder.Services.AddTransient<MemberHomeViewModel>();
