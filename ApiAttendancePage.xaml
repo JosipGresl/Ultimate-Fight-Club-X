@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Ultimate_Fight_Club_X.ApiAttendancePage"
+             Title="Dolasci">
+
+    <Grid RowDefinitions="Auto,*,Auto" Margin="16" RowSpacing="8">
+
+        <VerticalStackLayout Grid.Row="0" Spacing="8">
+            <Picker Title="Odaberi grupu" ItemsSource="{Binding Groups}"
+                    ItemDisplayBinding="{Binding Name}" SelectedItem="{Binding SelectedGroup}" />
+
+            <Label Text="Nema grupa koje možeš voditi." TextColor="Gray" IsVisible="{Binding HasNoGroups}" />
+
+            <Picker Title="Odaberi trening" ItemsSource="{Binding Sessions}"
+                    SelectedItem="{Binding SelectedSession}" />
+
+            <Button Text="Novi trening" Command="{Binding ToggleCreateCommand}" />
+
+            <VerticalStackLayout Spacing="8" IsVisible="{Binding IsCreating}">
+                <DatePicker Date="{Binding NewDate}" />
+                <TimePicker Time="{Binding NewTime}" />
+                <Entry Placeholder="Trajanje u minutama" Keyboard="Numeric" Text="{Binding NewMinutes}" />
+                <Button Text="Spremi trening" Command="{Binding CreateSessionCommand}"
+                        Style="{StaticResource PrimaryButton}" />
+            </VerticalStackLayout>
+
+            <Label Text="{Binding ErrorMessage}" TextColor="Red" />
+            <Label Text="{Binding StatusMessage}" TextColor="Green" />
+            <Label Text="{Binding SummaryText}" TextColor="Gray" />
+            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+        </VerticalStackLayout>
+
+        <CollectionView Grid.Row="1" ItemsSource="{Binding Rows}">
+            <CollectionView.ItemTemplate>
+                <DataTemplate>
+                    <Grid ColumnDefinitions="*,Auto" Padding="0,6">
+                        <Label Grid.Column="0" Text="{Binding FullName}" FontSize="18" VerticalOptions="Center" />
+                        <Button Grid.Column="1" Text="{Binding StatusText}" Clicked="OnStatusClicked" />
+                    </Grid>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+
+        <Grid Grid.Row="2" ColumnDefinitions="*,*" ColumnSpacing="8" IsVisible="{Binding HasRows}">
+            <Button Grid.Column="0" Text="Svi prisutni" Command="{Binding MarkAllPresentCommand}" />
+            <Button Grid.Column="1" Text="Spremi dolaske" Command="{Binding SaveCommand}"
+                    Style="{StaticResource PrimaryButton}" />
+        </Grid>
+
+    </Grid>
+</ContentPage>

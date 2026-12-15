@@ -19,7 +19,7 @@
                       ContentTemplate="{DataTemplate local:ApiMembersPage}"
                       Route="MembersPage" />
         <ShellContent Title="Dolasci"
-                      ContentTemplate="{DataTemplate local:AttendancePage}"
+                      ContentTemplate="{DataTemplate local:ApiAttendancePage}"
                       Route="AttendancePage" />
         <ShellContent Title="Članarine"
               ContentTemplate="{DataTemplate local:FeesPage}"
