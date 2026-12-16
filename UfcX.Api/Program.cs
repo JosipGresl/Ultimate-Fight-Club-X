@@ -8,6 +8,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using UfcX.Api.Auth;
 using UfcX.Api.Competitions;
+using UfcX.Api.Dashboard;
 using UfcX.Api.Data;
 using UfcX.Api.Domain;
 using UfcX.Api.Documents;
@@ -122,6 +123,7 @@ app.MapReminderEndpoints();
 app.MapPaymentEndpoints();
 app.MapCompetitionEndpoints();
 app.MapMeEndpoints();
+app.MapDashboardEndpoints();
 
 app.Run();
 

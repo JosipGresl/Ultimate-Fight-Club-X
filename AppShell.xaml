@@ -25,7 +25,7 @@
               ContentTemplate="{DataTemplate local:ApiFeesPage}"
               Route="FeesPage" />
         <ShellContent Title="Pregled"
-              ContentTemplate="{DataTemplate local:DashboardPage}"
+              ContentTemplate="{DataTemplate local:ApiDashboardPage}"
               Route="DashboardPage" />
     </TabBar>
 </Shell>
