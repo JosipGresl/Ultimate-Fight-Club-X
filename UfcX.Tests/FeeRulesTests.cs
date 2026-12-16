@@ -119,4 +119,12 @@ public class FeeRulesTests
         Assert.Equal(manages, FeeAccess.CanManage([role]));
         Assert.Equal(seesAmounts, FeeAccess.CanSeeAmounts([role]));
     }
+
+    [Theory]
+    [InlineData("admin", true)]
+    [InlineData("trainer", true)]
+    [InlineData("member", false)]
+    [InlineData("guardian", false)]
+    public void Only_admins_and_trainers_see_the_overview(string role, bool expected) =>
+        Assert.Equal(expected, FeeAccess.CanSeeOverview([role]));
 }

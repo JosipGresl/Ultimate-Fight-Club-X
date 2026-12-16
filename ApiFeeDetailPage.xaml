@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Ultimate_Fight_Club_X.ApiFeeDetailPage"
+             Title="Članarina">
+
+    <RefreshView IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
+        <ScrollView>
+            <VerticalStackLayout Padding="16" Spacing="8">
+
+                <Label Text="{Binding FullName}" FontSize="24" FontAttributes="Bold" />
+                <Label Text="{Binding StatusText}" TextColor="{Binding StatusColor}" FontAttributes="Bold" />
+                <Label Text="{Binding PendingText}" IsVisible="{Binding HasPending}" />
+
+                <Label Text="{Binding ErrorMessage}" TextColor="Red" />
+                <Label Text="{Binding InfoMessage}" TextColor="Green" />
+
+                <Button Text="Izdaj članarinu" Command="{Binding IssueCommand}" IsVisible="{Binding CanIssue}"
+                        Style="{StaticResource PrimaryButton}" Margin="0,16,0,0" />
+                <Button Text="Evidentiraj gotovinu" Command="{Binding PayCashCommand}" IsVisible="{Binding CanPayCash}"
+                        Style="{StaticResource PrimaryButton}" Margin="0,16,0,0" />
+
+            </VerticalStackLayout>
+        </ScrollView>
+    </RefreshView>
+</ContentPage>

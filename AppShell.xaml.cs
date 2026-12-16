@@ -12,6 +12,7 @@
             Routing.RegisterRoute("apimemberform", typeof(ApiMemberFormPage));
             Routing.RegisterRoute("apigroups", typeof(ApiGroupsPage));
             Routing.RegisterRoute("apigroup", typeof(ApiGroupDetailPage));
+            Routing.RegisterRoute("apifee", typeof(ApiFeeDetailPage));
         }
     }
 }
