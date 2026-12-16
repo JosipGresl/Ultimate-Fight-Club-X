@@ -16,6 +16,7 @@
                     SelectedItem="{Binding SelectedSession}" />
 
             <Button Text="Novi trening" Command="{Binding ToggleCreateCommand}" />
+            <Button Text="Upravljanje grupama" Command="{Binding ManageGroupsCommand}" IsVisible="{Binding CanManageGroups}" />
 
             <VerticalStackLayout Spacing="8" IsVisible="{Binding IsCreating}">
                 <DatePicker Date="{Binding NewDate}" />

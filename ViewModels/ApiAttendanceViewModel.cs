@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using UfcX.Client;
+using Ultimate_Fight_Club_X.Services;
 
 namespace Ultimate_Fight_Club_X.ViewModels;
 
@@ -27,10 +28,13 @@ public record SessionOption(SessionSummary Session, string Text)
 }
 
 /// <summary>The "Dolasci" tab: pick a group and a training, mark who came, save to the API.</summary>
-public partial class ApiAttendanceViewModel(ApiClient api) : ObservableObject
+public partial class ApiAttendanceViewModel(ApiClient api, UserContext user) : ObservableObject
 {
     private readonly TimeZoneInfo _zone = TimeZoneInfo.Local;
     private bool _loadingGroups;
+
+    /// <summary>Only an admin manages groups; the server refuses everyone else anyway.</summary>
+    public bool CanManageGroups => user.IsAdmin;
 
     public ObservableCollection<GroupSummary> Groups { get; } = new();
     public ObservableCollection<SessionOption> Sessions { get; } = new();
@@ -165,6 +169,9 @@ public partial class ApiAttendanceViewModel(ApiClient api) : ObservableObject
 
     [RelayCommand]
     private void ToggleCreate() => IsCreating = !IsCreating;
+
+    [RelayCommand]
+    private Task ManageGroupsAsync() => Shell.Current.GoToAsync("apigroups");
 
     [RelayCommand]
     private async Task CreateSessionAsync()

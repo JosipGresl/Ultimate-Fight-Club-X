@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Ultimate_Fight_Club_X.ApiGroupDetailPage"
+             Title="Grupa">
+
+    <RefreshView IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
+        <ScrollView>
+            <VerticalStackLayout Padding="16" Spacing="8">
+
+                <Label Text="{Binding GroupName}" FontSize="24" FontAttributes="Bold" />
+                <Label Text="{Binding SportName}" TextColor="Gray" />
+                <Label Text="{Binding ErrorMessage}" TextColor="Red" />
+
+                <Label Text="Treneri" FontAttributes="Bold" Margin="0,16,0,0" />
+                <Label Text="Grupa nema trenera, pa je ne može voditi nitko osim admina." TextColor="Gray" IsVisible="{Binding NoTrainers}" />
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Trainers}" Spacing="8">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <Label Grid.Column="0" Text="{Binding Text}" VerticalOptions="Center" />
+                                <Button Grid.Column="1" Text="Makni" Clicked="OnRemoveTrainer" />
+                            </Grid>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+                <Button Text="Dodaj trenera" Command="{Binding AddTrainerCommand}" />
+
+                <Label Text="Članovi" FontAttributes="Bold" Margin="0,16,0,0" />
+                <Label Text="U grupi trenutno nema članova." TextColor="Gray" IsVisible="{Binding NoMembers}" />
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Members}" Spacing="8">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <VerticalStackLayout Grid.Column="0">
+                                    <Label Text="{Binding Name}" FontSize="16" />
+                                    <Label Text="{Binding Detail}" TextColor="Gray" />
+                                </VerticalStackLayout>
+                                <Button Grid.Column="1" Text="Makni" Clicked="OnRemoveMember" />
+                            </Grid>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+                <Button Text="Dodaj člana" Command="{Binding AddMemberCommand}" />
+
+            </VerticalStackLayout>
+        </ScrollView>
+    </RefreshView>
+</ContentPage>

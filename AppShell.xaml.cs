@@ -10,6 +10,8 @@
             Routing.RegisterRoute("memberdetail", typeof(MemberDetailPage));
             Routing.RegisterRoute("apimember", typeof(ApiMemberDetailPage));
             Routing.RegisterRoute("apimemberform", typeof(ApiMemberFormPage));
+            Routing.RegisterRoute("apigroups", typeof(ApiGroupsPage));
+            Routing.RegisterRoute("apigroup", typeof(ApiGroupDetailPage));
         }
     }
 }
