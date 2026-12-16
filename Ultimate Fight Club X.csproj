@@ -73,41 +73,8 @@
 		<PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
 		<PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
 		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.0" />
-		<PackageReference Include="sqlite-net-pcl" Version="1.11.285" />
-		<PackageReference Include="SQLitePCLRaw.bundle_green" Version="2.1.11" />
-		<PackageReference Include="SQLitePCLRaw.lib.e_sqlite3" Version="3.53.3" />
-		<PackageReference Include="SQLitePCLRaw.lib.e_sqlite3.android" Version="2.1.14" />
 	</ItemGroup>
 
-	<ItemGroup>
-	  <Compile Update="AttendancePage.xaml.cs">
-	    <DependentUpon>AttendancePage.xaml</DependentUpon>
-	  </Compile>
-	</ItemGroup>
-
-	<ItemGroup>
-	  <MauiXaml Update="AddMemberPage.xaml">
-	    <Generator>MSBuild:Compile</Generator>
-	  </MauiXaml>
-	  <MauiXaml Update="AddPaymentPage.xaml">
-	    <Generator>MSBuild:Compile</Generator>
-	  </MauiXaml>
-	  <MauiXaml Update="AttendancePage.xaml">
-	    <Generator>MSBuild:Compile</Generator>
-	  </MauiXaml>
-	  <MauiXaml Update="DashboardPage.xaml">
-	    <Generator>MSBuild:Compile</Generator>
-	  </MauiXaml>
-	  <MauiXaml Update="FeesPage.xaml">
-	    <Generator>MSBuild:Compile</Generator>
-	  </MauiXaml>
-	  <MauiXaml Update="MemberDetailPage.xaml">
-	    <Generator>MSBuild:Compile</Generator>
-	  </MauiXaml>
-	  <MauiXaml Update="MembersPage.xaml">
-	    <Generator>MSBuild:Compile</Generator>
-	  </MauiXaml>
-	</ItemGroup>
 	<ItemGroup>
 		<Compile Remove="UfcX.Core\**" />
 		<Compile Remove="UfcX.Tests\**" />
@@ -128,10 +95,6 @@
 	<ItemGroup>
 	  <ProjectReference Include="UfcX.Client\UfcX.Client.csproj" />
 	  <ProjectReference Include="UfcX.Core\UfcX.Core.csproj" />
-	</ItemGroup>
-	<ItemGroup>
-	  <Folder Include="docs\database\NewFolder1\" />
-	  <Folder Include="docs\database\NewFolder\" />
 	</ItemGroup>
 
 </Project>
