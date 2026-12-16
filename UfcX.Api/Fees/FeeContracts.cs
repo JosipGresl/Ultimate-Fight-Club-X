@@ -11,3 +11,6 @@ public record PeriodInfo(long Id, DateOnly ValidFrom, DateOnly ValidUntil, strin
     decimal? AmountDue, string? Currency);
 
 public record MembershipStatus(long MemberId, string Standing, DateOnly? PaidUntil, int? DaysLeft, PeriodInfo? Pending);
+
+/// <summary>One current member in the fees overview.</summary>
+public record MembershipOverviewRow(long MemberId, string FullName, string Standing, DateOnly? PaidUntil, int? DaysLeft, PeriodInfo? Pending);

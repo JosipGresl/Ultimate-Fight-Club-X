@@ -6,6 +6,7 @@ using UfcX.Api.Data;
 using UfcX.Api.Domain;
 using UfcX.Api.Members;
 using UfcX.Core.Fees;
+using UfcX.Core.Payments;
 
 namespace UfcX.Api.Fees;
 
@@ -16,6 +17,7 @@ public static class FeeEndpoints
         var api = app.MapGroup("/api").RequireAuthorization();
         api.MapGet("/fee-plans", ListPlans);
         api.MapPost("/fee-plans", CreatePlan);
+        api.MapGet("/memberships", ListMemberships);
         api.MapGet("/members/{memberId:long}/membership", GetMembership);
         api.MapPost("/members/{memberId:long}/membership-periods", CreatePeriod);
         api.MapPost("/membership-periods/{periodId:long}/cash-payment", PayCash);
@@ -78,6 +80,51 @@ public static class FeeEndpoints
         { return Problem("Postoji cjenik za isti broj sportova koji se preklapa u vremenu.", StatusCodes.Status409Conflict); }
 
         return Results.Created($"/api/fee-plans/{plan.Id}", ToSummary(plan));
+    }
+
+    // ----- the overview of the whole club -----------------------------------------------------
+
+    /// <summary>
+    /// Where the membership of every current member stands, in one call (so a screen does not need one call per member).
+    /// Who is listed follows the member list: an admin sees everyone, a trainer only the members of their own groups.
+    /// </summary>
+    private static async Task<IResult> ListMemberships(UfcxDbContext db, ClaimsPrincipal user, TimeProvider time)
+    {
+        var roles = user.GetRoles();
+        if (!FeeAccess.CanSeeOverview(roles)) return Results.Forbid();
+
+        var clubId = user.GetClubId();
+        var today = await ClubClock.TodayAsync(db, clubId, time);
+        var warnDays = (await db.ClubSettings.Where(s => s.ClubId == clubId)
+            .Select(s => s.MembershipReminderDays).FirstOrDefaultAsync())?.Max() ?? 7;
+
+        var members = await MemberEndpoints.Visible(db, user).AsNoTracking()
+            .Where(m => m.LeftOn == null)
+            .OrderBy(m => m.FullName)
+            .Select(m => new { m.Id, m.FullName })
+            .ToListAsync();
+        var ids = members.Select(m => m.Id).ToList();
+
+        var periods = (await db.MembershipPeriods.AsNoTracking()
+            .Where(p => p.ClubId == clubId && ids.Contains(p.MemberId) && p.Status != PeriodStatus.Cancelled)
+            .ToListAsync())
+            .ToLookup(p => p.MemberId);
+        var showMoney = FeeAccess.CanSeeAmounts(roles);
+
+        var rows = members.Select(m =>
+        {
+            var own = periods[m.Id].ToList();
+            DateOnly? paidUntil = own.Where(p => p.Status == PeriodStatus.Paid).Select(p => (DateOnly?)p.ValidUntil).Max();
+            var pending = own.Where(p => p.Status == PeriodStatus.Pending).OrderByDescending(p => p.ValidFrom).FirstOrDefault();
+            return new MembershipOverviewRow(
+                m.Id, m.FullName,
+                PeriodRules.Standing(today, paidUntil, warnDays).ToString(),
+                paidUntil,
+                PeriodRules.DaysLeft(today, paidUntil),
+                pending is null ? null : ToInfo(pending, showMoney));
+        }).ToList();
+
+        return Results.Ok(rows);
     }
 
     // ----- a member's membership -----------------------------------------------------------
@@ -169,6 +216,19 @@ public static class FeeEndpoints
             return Problem("Ovo razdoblje nije na čekanju za uplatu.", StatusCodes.Status409Conflict);
 
         await using var tx = await db.Database.BeginTransactionAsync();
+
+        // A period has at most one open payment. If the member started paying by card and never finished,
+        // that attempt is closed first (a late "success" for it is then flagged, not applied). A fresh attempt
+        // is left alone: the member may be paying right now.
+        var open = await db.Payments.FirstOrDefaultAsync(p => p.MembershipPeriodId == periodId && p.Status == PaymentStatus.Pending);
+        if (open is not null)
+        {
+            if (!PaymentRules.IsStale(open.CreatedAt, time.GetUtcNow()))
+                return Problem("Član upravo plaća karticom. Pokušaj ponovno za nekoliko minuta.", StatusCodes.Status409Conflict);
+
+            open.Status = PaymentStatus.Cancelled;
+            await db.SaveChangesAsync();   // closed first, so the unique index lets the cash payment in
+        }
 
         db.Payments.Add(new Payment
         {

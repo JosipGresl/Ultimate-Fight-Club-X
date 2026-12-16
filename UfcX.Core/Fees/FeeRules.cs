@@ -65,6 +65,10 @@ public static class FeeAccess
     /// <summary>Only admin collects money, issues membership periods and creates plans.</summary>
     public static bool CanManage(IEnumerable<string> roles) => roles.Contains(ClubRoles.Admin);
 
+    /// <summary>Admins and trainers see who has paid and who has not (a trainer only for members of their own groups).</summary>
+    public static bool CanSeeOverview(IEnumerable<string> roles) =>
+        roles.Contains(ClubRoles.Admin) || roles.Contains(ClubRoles.Trainer);
+
     /// <summary>A trainer sees whether someone has paid, but not how much.</summary>
     public static bool CanSeeAmounts(IEnumerable<string> roles) =>
         roles.Contains(ClubRoles.Admin) || roles.Contains(ClubRoles.Member) || roles.Contains(ClubRoles.Guardian);
