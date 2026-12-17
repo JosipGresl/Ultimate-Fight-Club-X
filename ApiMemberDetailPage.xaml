@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Ultimate_Fight_Club_X.ApiMemberDetailPage"
+             Title="Detalji člana">
+
+    <RefreshView IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
+        <ScrollView>
+            <VerticalStackLayout Padding="16" Spacing="8">
+
+                <Label Text="{Binding FullName}" FontSize="24" FontAttributes="Bold" />
+                <Label Text="{Binding StatusText}" TextColor="{Binding StatusColor}" FontAttributes="Bold" />
+                <Label Text="{Binding ErrorMessage}" TextColor="Red" />
+
+                <Label Text="Podaci" FontAttributes="Bold" Margin="0,16,0,0" />
+                <Label Text="{Binding CategoryText, StringFormat='Kategorija: {0}'}" />
+                <Label Text="{Binding OibText, StringFormat='OIB: {0}'}" />
+                <Label Text="{Binding DateOfBirthText, StringFormat='Datum rođenja: {0}'}" />
+
+                <Label Text="Grupe" FontAttributes="Bold" Margin="0,16,0,0" />
+                <Label Text="Nije ni u jednoj grupi." TextColor="Gray" IsVisible="{Binding NoGroups}" />
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Groups}" Spacing="8">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate>
+                            <Border Padding="12" StrokeThickness="1">
+                                <Border.StrokeShape>
+                                    <RoundRectangle CornerRadius="10" />
+                                </Border.StrokeShape>
+                                <VerticalStackLayout Spacing="4">
+                                    <Label Text="{Binding Title}" FontAttributes="Bold" />
+                                    <Label Text="{Binding Detail}" TextColor="Gray" />
+                                    <Button Text="Makni iz grupe" IsVisible="{Binding CanLeave}" Clicked="OnLeaveGroup" />
+                                </VerticalStackLayout>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+
+                <Button Text="Dodaj u grupu" Command="{Binding AddToGroupCommand}" IsVisible="{Binding CanAddToGroup}" Margin="0,8,0,0" />
+                <Button Text="Uredi podatke" Command="{Binding EditCommand}" IsVisible="{Binding CanEdit}" Margin="0,16,0,0" />
+                <Button Text="Završi članstvo" Command="{Binding EndMembershipCommand}" IsVisible="{Binding CanEnd}"
+                        Style="{StaticResource DangerOutlineButton}" />
+
+            </VerticalStackLayout>
+        </ScrollView>
+    </RefreshView>
+</ContentPage>

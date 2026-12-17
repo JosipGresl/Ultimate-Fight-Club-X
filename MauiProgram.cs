@@ -22,21 +22,6 @@ namespace Ultimate_Fight_Club_X
 #if DEBUG
     		builder.Logging.AddDebug();
 #endif
-            builder.Services.AddTransient<AddMemberViewModel>();
-            builder.Services.AddTransient<AddMemberPage>();
-            builder.Services.AddSingleton<IMemberRepository, MemberDatabase>();
-            builder.Services.AddTransient<MembersViewModel>();
-            builder.Services.AddTransient<MembersPage>();
-            builder.Services.AddTransient<AttendanceViewModel>();
-            builder.Services.AddTransient<AttendancePage>();
-            builder.Services.AddTransient<FeesViewModel>();
-            builder.Services.AddTransient<FeesPage>();
-            builder.Services.AddTransient<AddPaymentViewModel>();
-            builder.Services.AddTransient<AddPaymentPage>();
-            builder.Services.AddTransient<MemberDetailViewModel>();
-            builder.Services.AddTransient<MemberDetailPage>();
-            builder.Services.AddTransient<DashboardViewModel>();
-            builder.Services.AddTransient<DashboardPage>();
 
             // Talking to the API: the address comes from ServerSettings, the token from secure storage
             builder.Services.AddSingleton<ServerSettings>();
@@ -48,7 +33,26 @@ namespace Ultimate_Fight_Club_X
                     Timeout = TimeSpan.FromSeconds(30)
                 },
                 sp.GetRequiredService<ITokenStore>()));
+            builder.Services.AddSingleton<UserContext>();
             builder.Services.AddSingleton<AppNavigator>();
+            builder.Services.AddTransient<ApiMembersViewModel>();
+            builder.Services.AddTransient<ApiMembersPage>();
+            builder.Services.AddTransient<ApiMemberDetailViewModel>();
+            builder.Services.AddTransient<ApiMemberDetailPage>();
+            builder.Services.AddTransient<ApiMemberFormViewModel>();
+            builder.Services.AddTransient<ApiMemberFormPage>();
+            builder.Services.AddTransient<ApiAttendanceViewModel>();
+            builder.Services.AddTransient<ApiAttendancePage>();
+            builder.Services.AddTransient<ApiGroupsViewModel>();
+            builder.Services.AddTransient<ApiGroupsPage>();
+            builder.Services.AddTransient<ApiGroupDetailViewModel>();
+            builder.Services.AddTransient<ApiGroupDetailPage>();
+            builder.Services.AddTransient<ApiFeesViewModel>();
+            builder.Services.AddTransient<ApiFeesPage>();
+            builder.Services.AddTransient<ApiFeeDetailViewModel>();
+            builder.Services.AddTransient<ApiFeeDetailPage>();
+            builder.Services.AddTransient<ApiDashboardViewModel>();
+            builder.Services.AddTransient<ApiDashboardPage>();
             builder.Services.AddTransient<LoginViewModel>();
             builder.Services.AddTransient<LoginPage>();
             builder.Services.AddTransient<MemberHomeViewModel>();

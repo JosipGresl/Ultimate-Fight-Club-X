@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Ultimate_Fight_Club_X.ApiMemberFormPage"
+             Title="{Binding PageTitle}">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="12">
+
+            <Label Text="Ime i prezime" />
+            <Entry Text="{Binding FullName}" />
+
+            <Label Text="OIB (nije obavezan)" />
+            <Entry Text="{Binding Oib}" Keyboard="Numeric" MaxLength="11" />
+
+            <Label Text="Datum rođenja" />
+            <DatePicker Date="{Binding DateOfBirth}" />
+
+            <Label Text="Datum pristupanja" />
+            <DatePicker Date="{Binding JoinedOn}" />
+
+            <Label Text="Kategorija članstva" />
+            <Picker ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}" />
+
+            <Label Text="Maloljetni član: suglasnost zakonskog zastupnika dodaje se među dokumente člana."
+                   TextColor="Gray" IsVisible="{Binding IsMinor}" />
+
+            <Label Text="{Binding ErrorMessage}" TextColor="Red" />
+            <Button Text="Spremi" Command="{Binding SaveCommand}" IsEnabled="{Binding IsNotBusy}" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

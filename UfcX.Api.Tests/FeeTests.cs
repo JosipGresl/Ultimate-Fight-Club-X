@@ -95,6 +95,18 @@ public class FeeTests(ApiFixture fixture)
         return memberId;
     }
 
+    /// <summary>An online payment the member started and never finished.</summary>
+    private Task AddUnfinishedCardPaymentAsync(long clubId, long periodId, DateTimeOffset startedAt) => fixture.WithDbAsync(async db =>
+    {
+        db.Payments.Add(new Payment
+        {
+            ClubId = clubId, MembershipPeriodId = periodId, Amount = 50m, Method = PaymentMethod.Card,
+            Provider = "test-provider", ProviderPaymentId = $"pay_{Guid.NewGuid():N}",
+            Status = PaymentStatus.Pending, CreatedAt = startedAt
+        });
+        await db.SaveChangesAsync();
+    });
+
     private static async Task<PeriodInfo> IssueAsync(HttpClient admin, long memberId)
     {
         var response = await admin.PostAsync($"/api/members/{memberId}/membership-periods", null);
@@ -318,5 +330,131 @@ public class FeeTests(ApiFixture fixture)
         Assert.Equal(HttpStatusCode.NotFound, (await other.Admin.GetAsync($"/api/members/{memberId}/membership")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await other.Admin.PostAsync($"/api/members/{memberId}/membership-periods", null)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await other.Admin.PostAsync($"/api/membership-periods/{period.Id}/cash-payment", null)).StatusCode);
+    }
+
+    // ----- cash while an online payment is unfinished ------------------------------------------
+
+    [Fact]
+    public async Task Cash_closes_a_stale_unfinished_card_payment_and_marks_the_period_paid()
+    {
+        var club = await NewClubAsync();
+        var memberId = await MemberTrainingAsync(club.Id, 1);
+        var period = await IssueAsync(club.Admin, memberId);
+        await AddUnfinishedCardPaymentAsync(club.Id, period.Id, DateTimeOffset.UtcNow.AddHours(-3));
+
+        var response = await club.Admin.PostAsync($"/api/membership-periods/{period.Id}/cash-payment", null);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var statuses = await fixture.WithDbAsync(db => Task.FromResult(
+            db.Payments.Where(p => p.MembershipPeriodId == period.Id).ToDictionary(p => p.Method, p => p.Status)));
+        Assert.Equal(PaymentStatus.Cancelled, statuses[PaymentMethod.Card]);
+        Assert.Equal(PaymentStatus.Succeeded, statuses[PaymentMethod.Cash]);
+        var status = await club.Admin.GetFromJsonAsync<MembershipStatus>($"/api/members/{memberId}/membership");
+        Assert.Equal("Active", status!.Standing);
+        Assert.Null(status.Pending);
+    }
+
+    [Fact]
+    public async Task Cash_is_refused_while_a_fresh_card_payment_may_still_be_in_progress()
+    {
+        var club = await NewClubAsync();
+        var memberId = await MemberTrainingAsync(club.Id, 1);
+        var period = await IssueAsync(club.Admin, memberId);
+        await AddUnfinishedCardPaymentAsync(club.Id, period.Id, DateTimeOffset.UtcNow.AddMinutes(-1));
+
+        var response = await club.Admin.PostAsync($"/api/membership-periods/{period.Id}/cash-payment", null);
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        var status = await club.Admin.GetFromJsonAsync<MembershipStatus>($"/api/members/{memberId}/membership");
+        Assert.NotNull(status!.Pending);                       // still waiting for the payment
+        var methods = await fixture.WithDbAsync(db => Task.FromResult(
+            db.Payments.Where(p => p.MembershipPeriodId == period.Id).Select(p => p.Method + ":" + p.Status).ToList()));
+        Assert.Equal(["card:pending"], methods);               // nothing was changed
+    }
+
+    // ----- the overview of the club ----------------------------------------------------------
+
+    [Fact]
+    public async Task The_overview_lists_current_members_with_their_standing()
+    {
+        var club = await NewClubAsync();
+        var never = await MemberTrainingAsync(club.Id, 1);
+        var paid = await MemberTrainingAsync(club.Id, 1);
+        var waiting = await MemberTrainingAsync(club.Id, 1);
+        var left = await MemberTrainingAsync(club.Id, 1);
+
+        var period = await IssueAsync(club.Admin, paid);
+        Assert.Equal(HttpStatusCode.OK, (await club.Admin.PostAsync($"/api/membership-periods/{period.Id}/cash-payment", null)).StatusCode);
+        await IssueAsync(club.Admin, waiting);
+        await fixture.WithDbAsync(async db =>
+        {
+            db.Members.Single(m => m.Id == left).LeftOn = Today.AddDays(-1);
+            await db.SaveChangesAsync();
+        });
+
+        var rows = await club.Admin.GetFromJsonAsync<List<MembershipOverviewRow>>("/api/memberships");
+
+        Assert.Equal(3, rows!.Count);
+        Assert.DoesNotContain(rows, r => r.MemberId == left);
+        Assert.Equal("None", rows.Single(r => r.MemberId == never).Standing);
+        var paidRow = rows.Single(r => r.MemberId == paid);
+        Assert.Equal("Active", paidRow.Standing);
+        Assert.Equal(period.ValidUntil, paidRow.PaidUntil);
+        Assert.Null(paidRow.Pending);
+        var waitingRow = rows.Single(r => r.MemberId == waiting);
+        Assert.Equal("None", waitingRow.Standing);
+        Assert.Equal(50m, waitingRow.Pending!.AmountDue);
+    }
+
+    [Fact]
+    public async Task The_overview_does_not_list_members_of_another_club()
+    {
+        var club = await NewClubAsync();
+        var other = await NewClubAsync();
+        var mine = await MemberTrainingAsync(club.Id, 1);
+        var theirs = await MemberTrainingAsync(other.Id, 1);
+
+        var rows = await club.Admin.GetFromJsonAsync<List<MembershipOverviewRow>>("/api/memberships");
+
+        Assert.Contains(rows!, r => r.MemberId == mine);
+        Assert.DoesNotContain(rows!, r => r.MemberId == theirs);
+    }
+
+    [Fact]
+    public async Task A_trainer_sees_the_overview_only_for_their_own_groups_and_without_amounts()
+    {
+        var club = await NewClubAsync();
+        var inGroup = await MemberTrainingAsync(club.Id, 1);
+        var outside = await MemberTrainingAsync(club.Id, 1);
+        await IssueAsync(club.Admin, inGroup);
+
+        var email = NewEmail();
+        var trainerId = await fixture.AddUserInClubAsync(email, Password, ClubRoles.Trainer, club.Id);
+        await fixture.WithDbAsync(async db =>
+        {
+            var groupId = db.GroupMemberships.Where(gm => gm.MemberId == inGroup).Select(gm => gm.GroupId).First();
+            db.GroupTrainers.Add(new GroupTrainer { ClubId = club.Id, GroupId = groupId, UserId = trainerId });
+            await db.SaveChangesAsync();
+        });
+        var trainer = await SignInAsync(email);
+
+        var rows = await trainer.GetFromJsonAsync<List<MembershipOverviewRow>>("/api/memberships");
+
+        var row = Assert.Single(rows!);
+        Assert.Equal(inGroup, row.MemberId);
+        Assert.NotNull(row.Pending);
+        Assert.Null(row.Pending!.AmountDue);
+        Assert.DoesNotContain(rows!, r => r.MemberId == outside);
+    }
+
+    [Fact]
+    public async Task A_member_cannot_see_the_overview()
+    {
+        var club = await NewClubAsync();
+        var email = NewEmail();
+        await fixture.AddUserInClubAsync(email, Password, ClubRoles.Member, club.Id);
+        var member = await SignInAsync(email);
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await member.GetAsync("/api/memberships")).StatusCode);
     }
 }

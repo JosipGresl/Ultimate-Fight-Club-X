@@ -119,8 +119,9 @@ public static class GroupEndpoints
         if (!await VisibleGroups(db, user).AnyAsync(g => g.Id == groupId)) return Results.NotFound();
 
         var now = time.GetUtcNow();
-        var start = from ?? now.AddDays(-30);
-        var end = to ?? now.AddDays(30);
+        // Npgsql accepts only UTC instants, and a phone sends its local offset.
+        var start = (from ?? now.AddDays(-30)).ToUniversalTime();
+        var end = (to ?? now.AddDays(30)).ToUniversalTime();
         if (end < start || end - start > TimeSpan.FromDays(366))
             return Invalid("to", "Razdoblje mora biti uzlazno i najviše godinu dana.");
 
@@ -142,15 +143,19 @@ public static class GroupEndpoints
         if (group is null) return Results.NotFound();
         if (!group.IsActive) return Problem("Grupa nije aktivna.", StatusCodes.Status409Conflict);
 
-        var error = SessionRules.Validate(request.StartsAt, request.EndsAt);
+        // Npgsql accepts only UTC instants, and a phone sends its local offset (+01:00 or +02:00 in Croatia).
+        var startsAt = request.StartsAt.ToUniversalTime();
+        var endsAt = request.EndsAt.ToUniversalTime();
+
+        var error = SessionRules.Validate(startsAt, endsAt);
         if (error is not null) return Invalid("endsAt", error);
 
         var session = new TrainingSession
         {
             ClubId = group.ClubId,
             GroupId = group.Id,
-            StartsAt = request.StartsAt,
-            EndsAt = request.EndsAt,
+            StartsAt = startsAt,
+            EndsAt = endsAt,
             TrainerUserId = roles.Contains(ClubRoles.Trainer) ? user.GetUserId() : null
         };
         db.TrainingSessions.Add(session);

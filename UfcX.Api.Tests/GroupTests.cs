@@ -217,6 +217,27 @@ public class GroupTests(ApiFixture fixture)
         Assert.Equal(HttpStatusCode.BadRequest, tooLong.StatusCode);
     }
 
+    [Fact]
+    public async Task A_session_sent_with_a_local_time_zone_offset_is_stored_and_listed()
+    {
+        var admin = await AdminAsync();
+        var groupId = await NewGroupAsync();
+        var start = new DateTimeOffset(DateTime.UtcNow.Date.AddHours(17), TimeSpan.Zero).ToOffset(TimeSpan.FromHours(2));   // what a phone in Croatia sends in summer
+        var end = start.AddMinutes(90);
+
+        var response = await admin.PostAsJsonAsync($"/api/groups/{groupId}/sessions", new CreateSessionRequest(start, end));
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var created = (await response.Content.ReadFromJsonAsync<SessionSummary>())!;
+
+        var from = Uri.EscapeDataString(start.AddDays(-1).ToString("O"));
+        var to = Uri.EscapeDataString(start.AddDays(1).ToString("O"));
+        var list = await admin.GetFromJsonAsync<List<SessionSummary>>($"/api/groups/{groupId}/sessions?from={from}&to={to}");
+
+        Assert.Equal(start, created.StartsAt);          // the same instant, whatever the offset
+        Assert.Equal(end, created.EndsAt);
+        Assert.Contains(list!, s => s.Id == created.Id && s.StartsAt == start);
+    }
+
     // ----- attendance ----------------------------------------------------------------------
 
     [Fact]

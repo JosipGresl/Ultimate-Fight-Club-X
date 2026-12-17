@@ -16,16 +16,16 @@
 
     <TabBar>
         <ShellContent Title="Članovi"
-                      ContentTemplate="{DataTemplate local:MembersPage}"
+                      ContentTemplate="{DataTemplate local:ApiMembersPage}"
                       Route="MembersPage" />
         <ShellContent Title="Dolasci"
-                      ContentTemplate="{DataTemplate local:AttendancePage}"
+                      ContentTemplate="{DataTemplate local:ApiAttendancePage}"
                       Route="AttendancePage" />
         <ShellContent Title="Članarine"
-              ContentTemplate="{DataTemplate local:FeesPage}"
+              ContentTemplate="{DataTemplate local:ApiFeesPage}"
               Route="FeesPage" />
         <ShellContent Title="Pregled"
-              ContentTemplate="{DataTemplate local:DashboardPage}"
+              ContentTemplate="{DataTemplate local:ApiDashboardPage}"
               Route="DashboardPage" />
     </TabBar>
 </Shell>
