@@ -52,6 +52,10 @@ public partial class LocalFileStore : IFileStore
 
     public Task<Stream?> OpenReadAsync(string key, CancellationToken ct)
     {
+        // A key this store would never have made (for example a row from the demo data) has no file:
+        // that is "not found", not a crash. Saving and deleting stay strict.
+        if (!KeyPattern().IsMatch(key)) return Task.FromResult<Stream?>(null);
+
         var path = PathFor(key);
         Stream? stream = File.Exists(path) ? new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read) : null;
         return Task.FromResult(stream);

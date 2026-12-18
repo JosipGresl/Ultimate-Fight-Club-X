@@ -102,6 +102,9 @@ public partial class ApiMemberDetailViewModel(ApiClient api, UserContext user) :
     private Task EditAsync() => Shell.Current.GoToAsync($"apimemberform?memberId={_memberId}");
 
     [RelayCommand]
+    private Task OpenDocumentsAsync() => Shell.Current.GoToAsync($"apimemberdocuments?memberId={_memberId}");
+
+    [RelayCommand]
     private async Task EndMembershipAsync()
     {
         var confirm = await Shell.Current.DisplayAlert(

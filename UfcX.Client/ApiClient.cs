@@ -70,11 +70,49 @@ public class ApiClient(HttpClient http, ITokenStore tokens, TimeProvider? time =
     public Task DeleteAsync(string path, CancellationToken ct = default) =>
         SendAsync(HttpMethod.Delete, path, null, true, ct);
 
+    /// <summary>Sends a file together with a few text fields (multipart/form-data), as the document endpoints expect.</summary>
+    public async Task<T> UploadAsync<T>(string path, string fileName, string contentType, byte[] content,
+        IReadOnlyDictionary<string, string> fields, CancellationToken ct = default)
+    {
+        using var form = new MultipartFormDataContent();
+        foreach (var (name, value) in fields) form.Add(new StringContent(value), name);
+        var file = new ByteArrayContent(content);
+        file.Headers.ContentType = MediaTypeHeaderValue.Parse(contentType);
+        form.Add(file, "file", fileName);
+
+        using var response = await SendRawAsync(HttpMethod.Post, path, null, true, ct, form);
+        return await ReadJsonAsync<T>(response, ct);
+    }
+
+    /// <summary>Fetches a file (a scan) with the token; the name comes from the server's Content-Disposition header.</summary>
+    public async Task<DownloadedFile> DownloadAsync(string path, CancellationToken ct = default)
+    {
+        using var response = await SendRawAsync(HttpMethod.Get, path, null, true, ct);
+        byte[] bytes;
+        try
+        {
+            bytes = await response.Content.ReadAsByteArrayAsync(ct);
+        }
+        catch (HttpRequestException)
+        {
+            throw new ApiException(0, ErrorMessages.NotReachable);   // the connection dropped half way
+        }
+        var disposition = response.Content.Headers.ContentDisposition;
+        var name = disposition?.FileNameStar ?? disposition?.FileName?.Trim('"');
+        return new DownloadedFile(string.IsNullOrWhiteSpace(name) ? "dokument" : name,
+            response.Content.Headers.ContentType?.MediaType ?? "application/octet-stream", bytes);
+    }
+
     // ----- the work -------------------------------------------------------------------------
 
     private async Task<T> SendAsync<T>(HttpMethod method, string path, object? body, bool authorize, CancellationToken ct)
     {
         using var response = await SendRawAsync(method, path, body, authorize, ct);
+        return await ReadJsonAsync<T>(response, ct);
+    }
+
+    private static async Task<T> ReadJsonAsync<T>(HttpResponseMessage response, CancellationToken ct)
+    {
         try
         {
             var value = await response.Content.ReadFromJsonAsync<T>(Json, ct);
@@ -91,10 +129,12 @@ public class ApiClient(HttpClient http, ITokenStore tokens, TimeProvider? time =
         using var _ = await SendRawAsync(method, path, body, authorize, ct);
     }
 
-    private async Task<HttpResponseMessage> SendRawAsync(HttpMethod method, string path, object? body, bool authorize, CancellationToken ct)
+    private async Task<HttpResponseMessage> SendRawAsync(HttpMethod method, string path, object? body, bool authorize, CancellationToken ct,
+        HttpContent? content = null)
     {
         using var request = new HttpRequestMessage(method, path);
-        if (body is not null) request.Content = JsonContent.Create(body, body.GetType(), options: Json);
+        if (content is not null) request.Content = content;
+        else if (body is not null) request.Content = JsonContent.Create(body, body.GetType(), options: Json);
 
         if (authorize)
         {
