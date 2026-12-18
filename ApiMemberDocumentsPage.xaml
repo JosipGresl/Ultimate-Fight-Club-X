@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Ultimate_Fight_Club_X.ApiMemberDocumentsPage"
+             Title="Dokumenti">
+
+    <RefreshView IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
+        <ScrollView>
+            <VerticalStackLayout Padding="16" Spacing="8">
+
+                <Label Text="{Binding FullName}" FontSize="24" FontAttributes="Bold" />
+                <Label Text="{Binding ErrorMessage}" TextColor="Red" />
+                <Label Text="{Binding InfoMessage}" TextColor="Green" />
+                <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+
+                <Label Text="Liječnički pregled" FontAttributes="Bold" Margin="0,16,0,0" />
+                <Label Text="{Binding MedicalText}" TextColor="{Binding MedicalColor}" FontAttributes="Bold" />
+                <Label Text="Datum pregleda" TextColor="Gray" />
+                <DatePicker Date="{Binding PerformedOn}" MaximumDate="{Binding Today}" Format="dd.MM.yyyy." />
+                <Button Text="Fotografiraj sken" Command="{Binding MedicalFromCameraCommand}"
+                        IsEnabled="{Binding IsNotBusy}" Style="{StaticResource PrimaryButton}" />
+                <Button Text="Odaberi datoteku" Command="{Binding MedicalFromFileCommand}" IsEnabled="{Binding IsNotBusy}" />
+
+                <Label Text="Suglasnost" FontAttributes="Bold" Margin="0,24,0,0" />
+                <Label Text="{Binding ConsentText}" TextColor="{Binding ConsentColor}" FontAttributes="Bold" />
+                <Label Text="Datum potpisa" TextColor="Gray" />
+                <DatePicker Date="{Binding SignedOn}" MaximumDate="{Binding Today}" Format="dd.MM.yyyy." />
+                <Entry Text="{Binding SignedByName}" Placeholder="Ime osobe koja je potpisala"
+                       IsVisible="{Binding NeedsSignerName}" MaxLength="200" />
+                <Button Text="Fotografiraj sken" Command="{Binding ConsentFromCameraCommand}"
+                        IsEnabled="{Binding IsNotBusy}" Style="{StaticResource PrimaryButton}" />
+                <Button Text="Odaberi datoteku" Command="{Binding ConsentFromFileCommand}" IsEnabled="{Binding IsNotBusy}" />
+
+                <Label Text="Učitani dokumenti" FontAttributes="Bold" Margin="0,24,0,0" IsVisible="{Binding CanOpenScans}" />
+                <Label Text="Još nema učitanih dokumenata." TextColor="Gray" IsVisible="{Binding NoDocuments}" />
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Documents}" Spacing="8">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate>
+                            <Border Padding="12" StrokeThickness="1">
+                                <Border.StrokeShape>
+                                    <RoundRectangle CornerRadius="10" />
+                                </Border.StrokeShape>
+                                <VerticalStackLayout Spacing="4">
+                                    <Label Text="{Binding Line}" />
+                                    <Button Text="Otvori" Clicked="OnOpen" />
+                                </VerticalStackLayout>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+
+                <Label Text="Skenove može otvoriti samo administrator. Ovdje vidiš je li sve u redu."
+                       TextColor="Gray" Margin="0,24,0,0" IsVisible="{Binding CannotOpenScans}" />
+
+            </VerticalStackLayout>
+        </ScrollView>
+    </RefreshView>
+</ContentPage>

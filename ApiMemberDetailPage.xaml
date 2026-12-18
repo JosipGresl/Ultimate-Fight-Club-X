@@ -37,6 +37,7 @@
                 </VerticalStackLayout>
 
                 <Button Text="Dodaj u grupu" Command="{Binding AddToGroupCommand}" IsVisible="{Binding CanAddToGroup}" Margin="0,8,0,0" />
+                <Button Text="Dokumenti" Command="{Binding OpenDocumentsCommand}" Margin="0,16,0,0" />
                 <Button Text="Uredi podatke" Command="{Binding EditCommand}" IsVisible="{Binding CanEdit}" Margin="0,16,0,0" />
                 <Button Text="Završi članstvo" Command="{Binding EndMembershipCommand}" IsVisible="{Binding CanEnd}"
                         Style="{StaticResource DangerOutlineButton}" />

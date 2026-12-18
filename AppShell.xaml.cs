@@ -7,6 +7,7 @@
             InitializeComponent();
             Routing.RegisterRoute("apimember", typeof(ApiMemberDetailPage));
             Routing.RegisterRoute("apimemberform", typeof(ApiMemberFormPage));
+            Routing.RegisterRoute("apimemberdocuments", typeof(ApiMemberDocumentsPage));
             Routing.RegisterRoute("apigroups", typeof(ApiGroupsPage));
             Routing.RegisterRoute("apigroup", typeof(ApiGroupDetailPage));
             Routing.RegisterRoute("apifee", typeof(ApiFeeDetailPage));

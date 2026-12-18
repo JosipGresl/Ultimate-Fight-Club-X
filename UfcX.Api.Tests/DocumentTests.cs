@@ -152,6 +152,26 @@ public class DocumentTests(ApiFixture fixture)
     }
 
     [Fact]
+    public async Task A_scan_whose_file_is_missing_or_whose_key_is_not_one_the_server_made_is_not_found()
+    {
+        var memberId = await NewMemberAsync();
+        var admin = await AdminAsync();
+        var missing = await UploadExamAsync(admin, memberId, Jpeg());
+        var demo = await UploadExamAsync(admin, memberId, Jpeg(), Today.AddDays(-1));
+
+        await fixture.WithDbAsync(async db =>
+        {
+            await db.Set<Document>().Where(d => d.Id == missing.DocumentId)
+                .ExecuteUpdateAsync(s => s.SetProperty(d => d.StorageKey, $"{fixture.ClubId}/{memberId}/{new string('a', 32)}"));
+            await db.Set<Document>().Where(d => d.Id == demo.DocumentId)
+                .ExecuteUpdateAsync(s => s.SetProperty(d => d.StorageKey, $"demo/club-1/member-{memberId}/medical.jpg"));
+        });
+
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync($"/api/documents/{missing.DocumentId}/file")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync($"/api/documents/{demo.DocumentId}/file")).StatusCode);
+    }
+
+    [Fact]
     public async Task A_member_opens_their_own_scan_but_not_someone_elses()
     {
         var own = await NewMemberAsync();
