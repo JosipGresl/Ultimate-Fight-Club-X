@@ -50,9 +50,15 @@ public partial class ApiMemberDetailViewModel(ApiClient api, UserContext user) :
     [RelayCommand]
     public async Task LoadAsync()
     {
+        ErrorMessage = "";
+        await ReloadAsync();
+    }
+
+    /// <summary>Reads the screen again without wiping an error that an action has just set.</summary>
+    private async Task ReloadAsync()
+    {
         if (_memberId == 0) return;
 
-        ErrorMessage = "";
         IsRefreshing = true;
         try
         {
@@ -160,6 +166,6 @@ public partial class ApiMemberDetailViewModel(ApiClient api, UserContext user) :
         ErrorMessage = "";
         try { await change(); }
         catch (ApiException ex) { ErrorMessage = ex.Message; }
-        await LoadAsync();
+        await ReloadAsync();
     }
 }
