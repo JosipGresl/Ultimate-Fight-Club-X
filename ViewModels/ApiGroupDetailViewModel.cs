@@ -47,9 +47,15 @@ public partial class ApiGroupDetailViewModel(ApiClient api) : ObservableObject, 
     [RelayCommand]
     public async Task LoadAsync()
     {
+        ErrorMessage = "";
+        await ReloadAsync();
+    }
+
+    /// <summary>Reads the screen again without wiping an error that an action has just set.</summary>
+    private async Task ReloadAsync()
+    {
         if (_groupId == 0) return;
 
-        ErrorMessage = "";
         IsRefreshing = true;
         try
         {
@@ -139,6 +145,6 @@ public partial class ApiGroupDetailViewModel(ApiClient api) : ObservableObject, 
         ErrorMessage = "";
         try { await change(); }
         catch (ApiException ex) { ErrorMessage = MemberRules.Describe(ex); }
-        await LoadAsync();
+        await ReloadAsync();
     }
 }

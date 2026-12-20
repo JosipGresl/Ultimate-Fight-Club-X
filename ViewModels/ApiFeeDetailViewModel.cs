@@ -37,9 +37,15 @@ public partial class ApiFeeDetailViewModel(ApiClient api, UserContext user) : Ob
     [RelayCommand]
     public async Task LoadAsync()
     {
+        ErrorMessage = "";
+        await ReloadAsync();
+    }
+
+    /// <summary>Reads the screen again without wiping an error that an action has just set.</summary>
+    private async Task ReloadAsync()
+    {
         if (_memberId == 0) return;
 
-        ErrorMessage = "";
         IsRefreshing = true;
         try
         {
@@ -97,6 +103,6 @@ public partial class ApiFeeDetailViewModel(ApiClient api, UserContext user) : Ob
         ErrorMessage = "";
         try { await change(); }
         catch (ApiException ex) { ErrorMessage = MemberRules.Describe(ex); InfoMessage = ""; }
-        await LoadAsync();
+        await ReloadAsync();
     }
 }
