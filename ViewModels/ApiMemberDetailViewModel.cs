@@ -35,6 +35,7 @@ public partial class ApiMemberDetailViewModel(ApiClient api, UserContext user, S
     [ObservableProperty] private bool noGroups;
     [ObservableProperty] private bool canEdit;
     [ObservableProperty] private bool canEnd;
+    [ObservableProperty] private bool canRejoin;
     [ObservableProperty] private bool canAddToGroup;
     [ObservableProperty] private bool canInvite;
     [ObservableProperty] private bool hasInvite;
@@ -83,6 +84,7 @@ public partial class ApiMemberDetailViewModel(ApiClient api, UserContext user, S
             CanEdit = user.IsAdmin;
             CanEnd = user.IsAdmin && active;
             CanAddToGroup = user.IsAdmin && active;
+            CanRejoin = MemberHistoryTexts.CanRejoin(user.IsAdmin, member.LeftOn);
             CanInvite = active;   // admin and trainer may invite; the server checks which members a trainer may see
             _age = MemberRules.Age(member.DateOfBirth, DateOnly.FromDateTime(DateTime.Today));
 
@@ -178,6 +180,19 @@ public partial class ApiMemberDetailViewModel(ApiClient api, UserContext user, S
         InviteInfoText = "";
         _inviteMessage = "";
         _inviteInfo = "";
+    }
+
+    [RelayCommand]
+    private Task OpenAttendanceAsync() => Shell.Current.GoToAsync($"apimemberattendance?memberId={_memberId}");
+
+    [RelayCommand]
+    private async Task RejoinAsync()
+    {
+        var confirm = await Shell.Current.DisplayAlert(
+            "Vrati člana", MemberHistoryTexts.RejoinConfirm(FullName), "Da", "Odustani");
+        if (!confirm) return;
+
+        await RunAsync(() => api.RejoinMemberAsync(_memberId));
     }
 
     [RelayCommand]

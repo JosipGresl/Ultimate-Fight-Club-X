@@ -19,6 +19,7 @@ public static class MemberEndpoints
         members.MapPost("/", Create);
         members.MapPut("/{id:long}", Update);
         members.MapPost("/{id:long}/leave", Leave);
+        members.MapPost("/{id:long}/rejoin", Rejoin);
     }
 
     /// <summary>
@@ -90,13 +91,14 @@ public static class MemberEndpoints
         var errors = Validate(request, today);
         if (errors.Count > 0) return Results.ValidationProblem(errors);
 
+        var clubId = user.GetClubId();
         var member = new Member
         {
-            ClubId = user.GetClubId(),
+            ClubId = clubId,
             FullName = request.FullName.Trim(),
             DateOfBirth = request.DateOfBirth,
             Oib = string.IsNullOrEmpty(request.Oib) ? null : request.Oib,
-            JoinedOn = request.JoinedOn ?? today,
+            JoinedOn = request.JoinedOn ?? await ClubClock.TodayAsync(db, clubId, time),
             MembershipCategory = request.MembershipCategory
         };
         db.Members.Add(member);
@@ -150,12 +152,42 @@ public static class MemberEndpoints
         if (member.LeftOn is not null)
             return Results.Problem(title: "Član je već otišao.", statusCode: StatusCodes.Status409Conflict);
 
-        var leftOn = request?.LeftOn ?? DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime);
+        // Today as the club sees it: near midnight UTC is a day behind (or ahead) and a member created today could not be ended.
+        var leftOn = request?.LeftOn ?? await ClubClock.TodayAsync(db, clubId, time);
         if (leftOn < member.JoinedOn)
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["leftOn"] = ["Datum odlaska ne može biti prije učlanjenja."] });
 
         member.LeftOn = leftOn;
         await db.SaveChangesAsync();
+        return Results.Ok(ToDetail(member, user));
+    }
+
+    /// <summary>
+    /// Brings a former member back: the end date is cleared and the original join date stays. Groups the member
+    /// left stay closed (the admin adds them again). Nothing is done for a member whose data was anonymized.
+    /// </summary>
+    private static async Task<IResult> Rejoin(
+        long id, UfcxDbContext db, HttpContext http, ClaimsPrincipal user, TimeProvider time)
+    {
+        if (!MemberAccess.CanManage(user.GetRoles())) return Results.Forbid();
+
+        var clubId = user.GetClubId();
+        var member = await db.Members.FirstOrDefaultAsync(m => m.Id == id && m.ClubId == clubId);
+        if (member is null) return Results.NotFound();
+        if (member.AnonymizedAt is not null)
+            return Results.Problem(title: "Podaci člana su anonimizirani pa se član ne može vratiti.", statusCode: StatusCodes.Status409Conflict);
+        if (member.LeftOn is null)
+            return Results.Problem(title: "Član nije otišao iz kluba.", statusCode: StatusCodes.Status409Conflict);
+
+        member.LeftOn = null;
+        db.AuditLog.Add(new AuditLogEntry
+        {
+            ClubId = clubId, UserId = user.GetUserId(), Action = "member.rejoin",
+            EntityType = "member", EntityId = member.Id, OccurredAt = time.GetUtcNow(),
+            IpAddress = http.Connection.RemoteIpAddress
+        });
+        await db.SaveChangesAsync();
+
         return Results.Ok(ToDetail(member, user));
     }
 }

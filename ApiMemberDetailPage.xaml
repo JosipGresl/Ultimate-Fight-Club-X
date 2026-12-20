@@ -38,6 +38,7 @@
 
                 <Button Text="Dodaj u grupu" Command="{Binding AddToGroupCommand}" IsVisible="{Binding CanAddToGroup}" Margin="0,8,0,0" />
                 <Button Text="Dokumenti" Command="{Binding OpenDocumentsCommand}" Margin="0,16,0,0" />
+                <Button Text="Povijest dolazaka" Command="{Binding OpenAttendanceCommand}" />
                 <Button Text="Pozovi u aplikaciju" Command="{Binding InviteCommand}" IsVisible="{Binding CanInvite}" Margin="0,16,0,0" />
                 <Border IsVisible="{Binding HasInvite}" Padding="12" StrokeThickness="1" Margin="0,8,0,0">
                     <Border.StrokeShape>
@@ -55,6 +56,8 @@
                 <Button Text="Uredi podatke" Command="{Binding EditCommand}" IsVisible="{Binding CanEdit}" Margin="0,16,0,0" />
                 <Button Text="Završi članstvo" Command="{Binding EndMembershipCommand}" IsVisible="{Binding CanEnd}"
                         Style="{StaticResource DangerOutlineButton}" />
+                <Button Text="Vrati člana" Command="{Binding RejoinCommand}" IsVisible="{Binding CanRejoin}"
+                        Style="{StaticResource PrimaryButton}" Margin="0,16,0,0" />
 
             </VerticalStackLayout>
         </ScrollView>

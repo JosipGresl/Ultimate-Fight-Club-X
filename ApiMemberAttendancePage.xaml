@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Ultimate_Fight_Club_X.ApiMemberAttendancePage"
+             Title="Dolasci člana">
+
+    <Grid RowDefinitions="Auto,Auto,Auto,*" Margin="16" RowSpacing="8">
+
+        <Label Grid.Row="0" Text="{Binding MemberName}" FontSize="22" FontAttributes="Bold" />
+        <Label Grid.Row="1" Text="{Binding SummaryText}" TextColor="Gray" />
+        <Label Grid.Row="2" Text="{Binding ErrorMessage}" TextColor="Red" />
+
+        <RefreshView Grid.Row="3" IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
+            <CollectionView ItemsSource="{Binding Items}" SelectionMode="None">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate>
+                        <VerticalStackLayout Padding="0,8">
+                            <Label Text="{Binding When}" FontSize="16" />
+                            <Label Text="{Binding Group}" TextColor="Gray" />
+                            <Label Text="{Binding StatusText}" TextColor="{Binding StatusColor}" FontAttributes="Bold" />
+                        </VerticalStackLayout>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </RefreshView>
+
+    </Grid>
+</ContentPage>

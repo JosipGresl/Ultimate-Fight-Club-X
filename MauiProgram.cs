@@ -43,6 +43,8 @@ namespace Ultimate_Fight_Club_X
             builder.Services.AddTransient<ApiMemberFormPage>();
             builder.Services.AddTransient<ApiMemberDocumentsViewModel>();
             builder.Services.AddTransient<ApiMemberDocumentsPage>();
+            builder.Services.AddTransient<ApiMemberAttendanceViewModel>();
+            builder.Services.AddTransient<ApiMemberAttendancePage>();
             builder.Services.AddTransient<ApiAttendanceViewModel>();
             builder.Services.AddTransient<ApiAttendancePage>();
             builder.Services.AddTransient<ApiGroupsViewModel>();
