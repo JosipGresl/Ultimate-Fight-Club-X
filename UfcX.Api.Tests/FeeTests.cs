@@ -457,4 +457,165 @@ public class FeeTests(ApiFixture fixture)
 
         Assert.Equal(HttpStatusCode.Forbidden, (await member.GetAsync("/api/memberships")).StatusCode);
     }
+
+    // ----- changing and ending plans ----------------------------------------------------------
+
+    private static async Task<List<FeePlanSummary>> PlansAsync(HttpClient admin, bool includeEnded = false) =>
+        (await admin.GetFromJsonAsync<List<FeePlanSummary>>($"/api/fee-plans?includeEnded={(includeEnded ? "true" : "false")}"))!;
+
+    /// <summary>The plan as it is, with only the given parts changed (maxSports: null means "no upper limit").</summary>
+    private static UpdateFeePlanRequest Change(FeePlanSummary plan, string? name = null, int? minSports = null,
+        int? maxSports = -1, decimal? amount = null, DateOnly? validUntil = null, int? periodMonths = null) =>
+        new(name ?? plan.Name, minSports ?? plan.MinSports, maxSports == -1 ? plan.MaxSports : maxSports,
+            amount ?? plan.Amount, plan.ValidFrom, validUntil ?? plan.ValidUntil, periodMonths);
+
+    [Fact]
+    public async Task An_admin_can_change_a_plan_and_new_periods_use_the_new_price()
+    {
+        var club = await NewClubAsync();
+        var one = (await PlansAsync(club.Admin)).Single(p => p.MaxSports == 1);
+
+        var response = await club.Admin.PutAsJsonAsync($"/api/fee-plans/{one.Id}", Change(one, name: "Jedan sport", amount: 55.5m, periodMonths: 3));
+        var changed = await response.Content.ReadFromJsonAsync<FeePlanSummary>();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("Jedan sport", changed!.Name);
+        Assert.Equal(55.5m, changed.Amount);
+        Assert.Equal(3, changed.PeriodMonths);
+        Assert.Equal("EUR", changed.Currency);
+        var period = await IssueAsync(club.Admin, await MemberTrainingAsync(club.Id, 1));
+        Assert.Equal(55.5m, period.AmountDue);
+    }
+
+    [Fact]
+    public async Task Editing_a_plan_does_not_change_the_price_of_a_period_that_was_already_issued()
+    {
+        var club = await NewClubAsync();
+        var one = (await PlansAsync(club.Admin)).Single(p => p.MaxSports == 1);
+        var period = await IssueAsync(club.Admin, await MemberTrainingAsync(club.Id, 1));
+
+        await club.Admin.PutAsJsonAsync($"/api/fee-plans/{one.Id}", Change(one, amount: 70m));
+        var paid = await club.Admin.PostAsync($"/api/membership-periods/{period.Id}/cash-payment", null);
+        var info = await paid.Content.ReadFromJsonAsync<PeriodInfo>();
+
+        Assert.Equal(HttpStatusCode.OK, paid.StatusCode);
+        Assert.Equal(50m, info!.AmountDue);
+    }
+
+    [Fact]
+    public async Task The_price_is_rounded_to_cents_and_a_price_that_rounds_to_zero_is_refused()
+    {
+        var club = await NewClubAsync();
+        var one = (await PlansAsync(club.Admin)).Single(p => p.MaxSports == 1);
+
+        var rounded = await club.Admin.PutAsJsonAsync($"/api/fee-plans/{one.Id}", Change(one, amount: 49.999m));
+        var tiny = await club.Admin.PutAsJsonAsync($"/api/fee-plans/{one.Id}", Change(one, amount: 0.004m));
+        var tinyNew = await club.Admin.PostAsJsonAsync("/api/fee-plans", new CreateFeePlanRequest("Tiny", 5, 5, 0.004m, Today, null, null));
+
+        Assert.Equal(50m, (await rounded.Content.ReadFromJsonAsync<FeePlanSummary>())!.Amount);
+        Assert.Equal(HttpStatusCode.BadRequest, tiny.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, tinyNew.StatusCode);
+    }
+
+    [Fact]
+    public async Task An_ended_plan_is_hidden_unless_asked_for_and_no_longer_prices_new_periods()
+    {
+        var club = await NewClubAsync();
+        var one = (await PlansAsync(club.Admin)).Single(p => p.MaxSports == 1);
+
+        var ended = await club.Admin.PutAsJsonAsync($"/api/fee-plans/{one.Id}", Change(one, validUntil: Today.AddDays(-1)));
+
+        Assert.Equal(HttpStatusCode.OK, ended.StatusCode);
+        Assert.False((await PlansAsync(club.Admin)).Any(p => p.Id == one.Id));
+        Assert.True((await PlansAsync(club.Admin, includeEnded: true)).Any(p => p.Id == one.Id));
+        var memberId = await MemberTrainingAsync(club.Id, 1);
+        Assert.Equal(HttpStatusCode.Conflict, (await club.Admin.PostAsync($"/api/members/{memberId}/membership-periods", null)).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_changed_plan_cannot_overlap_another_plan()
+    {
+        var club = await NewClubAsync();
+        var one = (await PlansAsync(club.Admin)).Single(p => p.MaxSports == 1);
+
+        // "One sport" (1) stretched to 1-2 sports would meet "Several sports" (2 or more) on the same days.
+        var response = await club.Admin.PutAsJsonAsync($"/api/fee-plans/{one.Id}", Change(one, maxSports: 2));
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal(1, (await PlansAsync(club.Admin)).Single(p => p.Id == one.Id).MaxSports);
+    }
+
+    [Fact]
+    public async Task A_changed_plan_must_have_sensible_values()
+    {
+        var club = await NewClubAsync();
+        var one = (await PlansAsync(club.Admin)).Single(p => p.MaxSports == 1);
+        var url = $"/api/fee-plans/{one.Id}";
+
+        var bad = new[]
+        {
+            Change(one, name: "   "),
+            Change(one, name: new string('x', 121)),
+            Change(one, amount: 0m),
+            Change(one, amount: 10_001m),
+            Change(one, minSports: 0),
+            Change(one, minSports: 101, maxSports: null),
+            Change(one, minSports: 3, maxSports: 2),
+            Change(one, maxSports: 101),
+            Change(one, validUntil: one.ValidFrom.AddDays(-1)),
+            Change(one, periodMonths: 0),
+            Change(one, periodMonths: 25)
+        };
+        foreach (var request in bad)
+            Assert.Equal(HttpStatusCode.BadRequest, (await club.Admin.PutAsJsonAsync(url, request)).StatusCode);
+
+        var unchanged = (await PlansAsync(club.Admin)).Single(p => p.Id == one.Id);
+        Assert.Equal(one.Name, unchanged.Name);
+        Assert.Equal(one.Amount, unchanged.Amount);
+    }
+
+    [Fact]
+    public async Task Leaving_the_length_out_keeps_the_current_length()
+    {
+        var club = await NewClubAsync();
+        var one = (await PlansAsync(club.Admin)).Single(p => p.MaxSports == 1);
+        await club.Admin.PutAsJsonAsync($"/api/fee-plans/{one.Id}", Change(one, periodMonths: 6));
+
+        var again = await club.Admin.PutAsJsonAsync($"/api/fee-plans/{one.Id}", Change(one, name: "Renamed", periodMonths: null));
+
+        Assert.Equal(6, (await again.Content.ReadFromJsonAsync<FeePlanSummary>())!.PeriodMonths);
+    }
+
+    [Fact]
+    public async Task A_plan_of_another_club_or_a_missing_plan_is_not_found_and_stays_untouched()
+    {
+        var club = await NewClubAsync();
+        var other = await NewClubAsync();
+        var theirs = (await PlansAsync(other.Admin)).Single(p => p.MaxSports == 1);
+
+        var foreign = await club.Admin.PutAsJsonAsync($"/api/fee-plans/{theirs.Id}", Change(theirs, amount: 1m));
+        var missing = await club.Admin.PutAsJsonAsync("/api/fee-plans/999999999", Change(theirs, amount: 1m));
+
+        Assert.Equal(HttpStatusCode.NotFound, foreign.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+        Assert.Equal(50m, (await PlansAsync(other.Admin)).Single(p => p.Id == theirs.Id).Amount);
+    }
+
+    [Fact]
+    public async Task A_trainer_or_a_member_cannot_change_a_plan()
+    {
+        var club = await NewClubAsync();
+        var one = (await PlansAsync(club.Admin)).Single(p => p.MaxSports == 1);
+
+        foreach (var role in new[] { ClubRoles.Trainer, ClubRoles.Member })
+        {
+            var email = NewEmail();
+            await fixture.AddUserInClubAsync(email, Password, role, club.Id);
+            var client = await SignInAsync(email);
+
+            Assert.Equal(HttpStatusCode.Forbidden, (await client.PutAsJsonAsync($"/api/fee-plans/{one.Id}", Change(one, amount: 1m))).StatusCode);
+        }
+
+        Assert.Equal(50m, (await PlansAsync(club.Admin)).Single(p => p.Id == one.Id).Amount);
+    }
 }

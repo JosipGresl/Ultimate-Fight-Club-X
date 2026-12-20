@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Ultimate_Fight_Club_X.ApiClubSettingsPage"
+             Title="Postavke kluba">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="12">
+
+            <Label Text="Vremenska zona" />
+            <Entry Text="{Binding Timezone}" MaxLength="64" Placeholder="Europe/Zagreb" />
+            <Label Text="Po njoj se određuje što je &quot;danas&quot; u klubu (članarine, dolasci, podsjetnici)." TextColor="Gray" />
+
+            <Label Text="Valjanost liječničkog pregleda (mjeseci)" />
+            <Entry Text="{Binding MedicalMonths}" Keyboard="Numeric" MaxLength="3" />
+            <Label Text="Vrijedi za nove preglede; već unesene preglede ne mijenja." TextColor="Gray" />
+
+            <Label Text="Podsjetnici za članarinu (dana prije isteka)" />
+            <Entry Text="{Binding MembershipDays}" Placeholder="7, 1" />
+
+            <Label Text="Podsjetnici za liječnički pregled (dana prije isteka)" />
+            <Entry Text="{Binding MedicalDays}" Placeholder="30, 7" />
+            <Label Text="Upiši brojeve odvojene zarezom (najviše 10, od 0 do 365)." TextColor="Gray" />
+
+            <Label Text="{Binding CurrencyText}" TextColor="Gray" />
+
+            <Label Text="{Binding ErrorMessage}" TextColor="Red" />
+            <Label Text="{Binding SavedMessage}" TextColor="#2E7D32" />
+            <Button Text="Spremi" Command="{Binding SaveCommand}" IsEnabled="{Binding IsNotBusy}"
+                    Style="{StaticResource PrimaryButton}" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

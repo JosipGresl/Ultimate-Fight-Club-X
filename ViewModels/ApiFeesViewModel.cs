@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using UfcX.Client;
+using Ultimate_Fight_Club_X.Services;
 
 namespace Ultimate_Fight_Club_X.ViewModels;
 
@@ -16,11 +17,14 @@ public class FeeRowItem
 }
 
 /// <summary>The "Članarine" tab: where the membership of every current member stands, from one API call.</summary>
-public partial class ApiFeesViewModel(ApiClient api) : ObservableObject
+public partial class ApiFeesViewModel(ApiClient api, UserContext user) : ObservableObject
 {
     private List<MembershipRow> _all = [];
 
     public ObservableCollection<FeeRowItem> Items { get; } = new();
+
+    /// <summary>Only an admin manages the price list; the server refuses everyone else anyway.</summary>
+    public bool IsAdmin => user.IsAdmin;
 
     [ObservableProperty] private bool onlyProblems;
     [ObservableProperty] private string summaryText = "";
@@ -41,6 +45,9 @@ public partial class ApiFeesViewModel(ApiClient api) : ObservableObject
         try { await Shell.Current.GoToAsync($"apifee?memberId={item.MemberId}"); }
         finally { Selected = null; }   // so the same row can be tapped again
     }
+
+    [RelayCommand]
+    private Task OpenPlansAsync() => Shell.Current.GoToAsync("apifeeplans");
 
     [RelayCommand]
     public async Task LoadAsync()
