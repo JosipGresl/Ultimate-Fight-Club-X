@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Ultimate_Fight_Club_X.ApiCompetitionDetailPage"
+             Title="Natjecanje">
+
+    <RefreshView IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
+        <ScrollView>
+            <VerticalStackLayout Padding="16" Spacing="8">
+
+                <Label Text="{Binding Name}" FontSize="24" FontAttributes="Bold" />
+                <Label Text="{Binding Subtitle}" />
+                <Label Text="{Binding PhaseText}" FontAttributes="Bold" />
+                <Label Text="{Binding DeadlineText}" TextColor="Gray" />
+                <Label Text="{Binding PublishText}" TextColor="#EF6C00" />
+                <Label Text="{Binding Description}" />
+
+                <Button Text="Otvori stranicu natjecanja" IsVisible="{Binding HasLink}" Clicked="OnOpenLink" />
+
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                    <Button Grid.Column="0" Text="Uredi" Command="{Binding EditCommand}" />
+                    <Button Grid.Column="1" Text="Objavi" Command="{Binding PublishCommand}" IsVisible="{Binding CanPublish}"
+                            Style="{StaticResource PrimaryButton}" />
+                </Grid>
+
+                <Label Text="{Binding ErrorMessage}" TextColor="Red" />
+                <Label Text="{Binding InfoMessage}" TextColor="#2E7D32" />
+
+                <Label Text="Članovi kluba na natjecanju" FontAttributes="Bold" Margin="0,16,0,0" />
+                <Label Text="Nitko još nije na popisu. Dodaj članove koji se prijavljuju na Smoothcompu." TextColor="Gray"
+                       IsVisible="{Binding NoEntries}" />
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Entries}" Spacing="4">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate>
+                            <VerticalStackLayout Padding="0,6">
+                                <VerticalStackLayout.GestureRecognizers>
+                                    <TapGestureRecognizer Tapped="OnEntryTapped" />
+                                </VerticalStackLayout.GestureRecognizers>
+                                <Label Text="{Binding Name}" FontSize="16" />
+                                <Label Text="{Binding Line}" TextColor="Gray" />
+                            </VerticalStackLayout>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+                <Label Text="Dodirni člana za status i rezultat." TextColor="Gray" FontSize="12"
+                       IsVisible="{Binding HasEntries}" />
+                <Button Text="Dodaj člana" Command="{Binding AddMemberCommand}" />
+
+            </VerticalStackLayout>
+        </ScrollView>
+    </RefreshView>
+</ContentPage>

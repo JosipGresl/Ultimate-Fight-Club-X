@@ -17,6 +17,7 @@
 
                 <Button Text="Postavke kluba" Command="{Binding OpenSettingsCommand}" IsVisible="{Binding IsAdmin}" />
                 <Button Text="Računi" Command="{Binding OpenAccountsCommand}" IsVisible="{Binding IsAdmin}" />
+                <Button Text="Natjecanja" Command="{Binding OpenCompetitionsCommand}" />
                 <Button Text="Pozivnice" Command="{Binding OpenInvitationsCommand}" />
                 <Button Text="Promijeni lozinku" Command="{Binding OpenChangePasswordCommand}" />
                 <Button Text="Obavijesti" Command="{Binding OpenNotificationsCommand}" />

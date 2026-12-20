@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Ultimate_Fight_Club_X.ApiCompetitionEntryPage"
+             Title="Prijava i rezultat">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="12">
+
+            <Label Text="{Binding MemberName}" FontSize="24" FontAttributes="Bold" />
+            <Label Text="{Binding CompetitionName}" TextColor="Gray" />
+
+            <Label Text="Status" />
+            <Picker ItemsSource="{Binding Statuses}" ItemDisplayBinding="{Binding Label}" SelectedItem="{Binding SelectedStatus}" Title="Status" />
+
+            <Label Text="Kategorija (npr. -80 kg)" />
+            <Entry Text="{Binding Category}" MaxLength="100" />
+
+            <Label Text="Plasman (broj od 1 do 999)" />
+            <Entry Text="{Binding Placement}" Keyboard="Numeric" MaxLength="3" />
+
+            <Label Text="Bilješka o rezultatu" />
+            <Editor Text="{Binding ResultNote}" MaxLength="500" HeightRequest="100" />
+
+            <Label Text="{Binding Hint}" TextColor="Gray" />
+            <Label Text="{Binding ErrorMessage}" TextColor="Red" />
+            <Button Text="Spremi" Command="{Binding SaveCommand}" IsEnabled="{Binding IsNotBusy}"
+                    Style="{StaticResource PrimaryButton}" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
