@@ -15,11 +15,14 @@ public class InactiveRowItem
 }
 
 /// <summary>The "Pregled" tab: the figures of the club from one API call. A trainer gets no revenue.</summary>
-public partial class ApiDashboardViewModel(ApiClient api, AppNavigator navigator) : ObservableObject
+public partial class ApiDashboardViewModel(ApiClient api, AppNavigator navigator, UserContext user) : ObservableObject
 {
     public ObservableCollection<BarInfo> RevenueBars { get; } = new();
     public ObservableCollection<BarInfo> GroupBars { get; } = new();
     public ObservableCollection<InactiveRowItem> InactiveMembers { get; } = new();
+
+    /// <summary>Only an admin changes the club settings; the server refuses everyone else anyway.</summary>
+    public bool IsAdmin => user.IsAdmin;
 
     [ObservableProperty] private string activeMembersText = "0";
     [ObservableProperty] private string newThisMonthText = "0";
@@ -29,6 +32,9 @@ public partial class ApiDashboardViewModel(ApiClient api, AppNavigator navigator
     [ObservableProperty] private bool hasInactive;
     [ObservableProperty] private string errorMessage = "";
     [ObservableProperty] private bool isRefreshing;
+
+    [RelayCommand]
+    private Task OpenSettingsAsync() => Shell.Current.GoToAsync("apiclubsettings");
 
     [RelayCommand]
     private Task SignOutAsync() => navigator.SignOutAsync();

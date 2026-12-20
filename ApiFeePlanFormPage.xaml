@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Ultimate_Fight_Club_X.ApiFeePlanFormPage"
+             Title="{Binding PageTitle}">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="12">
+
+            <Label Text="Naziv" />
+            <Entry Text="{Binding Name}" MaxLength="120" Placeholder="npr. Jedan sport" />
+
+            <Label Text="Za koliko sportova vrijedi" FontAttributes="Bold" />
+            <Label Text="Cijena ovisi o broju različitih sportova koje član trenira. Dvije grupe istog sporta broje se kao jedan sport."
+                   TextColor="Gray" />
+
+            <Label Text="Najmanje sportova" />
+            <Entry Text="{Binding MinSports}" Keyboard="Numeric" MaxLength="3" />
+
+            <Label Text="Najviše sportova (prazno = bez ograničenja)" />
+            <Entry Text="{Binding MaxSports}" Keyboard="Numeric" MaxLength="3" />
+
+            <Label Text="{Binding AmountLabel}" />
+            <Entry Text="{Binding Amount}" Keyboard="Numeric" MaxLength="8" Placeholder="50,00" />
+
+            <Label Text="Trajanje jedne članarine (mjeseci)" />
+            <Entry Text="{Binding PeriodMonths}" Keyboard="Numeric" MaxLength="2" />
+
+            <Label Text="Vrijedi od" />
+            <DatePicker Date="{Binding ValidFrom}" />
+
+            <HorizontalStackLayout Spacing="8">
+                <Switch IsToggled="{Binding HasEnd}" />
+                <Label Text="Cjenik ima kraj (završava)" VerticalOptions="Center" />
+            </HorizontalStackLayout>
+            <DatePicker Date="{Binding ValidUntil}" IsVisible="{Binding HasEnd}" />
+
+            <Label Text="Promjena cijene ne mijenja već izdane članarine: one zadržavaju cijenu s kojom su izdane."
+                   TextColor="Gray" />
+
+            <Label Text="{Binding ErrorMessage}" TextColor="Red" />
+            <Button Text="Spremi" Command="{Binding SaveCommand}" IsEnabled="{Binding IsNotBusy}"
+                    Style="{StaticResource PrimaryButton}" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

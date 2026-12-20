@@ -17,6 +17,7 @@ public static class FeeEndpoints
         var api = app.MapGroup("/api").RequireAuthorization();
         api.MapGet("/fee-plans", ListPlans);
         api.MapPost("/fee-plans", CreatePlan);
+        api.MapPut("/fee-plans/{planId:long}", UpdatePlan);
         api.MapGet("/memberships", ListMemberships);
         api.MapGet("/members/{memberId:long}/membership", GetMembership);
         api.MapPost("/members/{memberId:long}/membership-periods", CreatePeriod);
@@ -40,46 +41,96 @@ public static class FeeEndpoints
 
     // ----- plans ---------------------------------------------------------------------------
 
-    private static async Task<IResult> ListPlans(UfcxDbContext db, ClaimsPrincipal user, TimeProvider time)
+    private static async Task<IResult> ListPlans(UfcxDbContext db, ClaimsPrincipal user, TimeProvider time, bool includeEnded = false)
     {
         if (!FeeAccess.CanSeeAmounts(user.GetRoles())) return Results.Forbid();
 
         var clubId = user.GetClubId();
         var today = await ClubClock.TodayAsync(db, clubId, time);
         var plans = await db.FeePlans.AsNoTracking()
-            .Where(p => p.ClubId == clubId && (p.ValidUntil == null || p.ValidUntil >= today))
-            .OrderBy(p => p.MinSports).ThenBy(p => p.ValidFrom)
+            .Where(p => p.ClubId == clubId && (includeEnded || p.ValidUntil == null || p.ValidUntil >= today))
+            .OrderBy(p => p.MinSports).ThenBy(p => p.ValidFrom).ThenBy(p => p.Id)
             .ToListAsync();
         return Results.Ok(plans.Select(ToSummary).ToList());
     }
+
+    private const int MaxSportsPerPlan = 100;
+
+    /// <summary>The same checks for a new plan and for a changed one. Returns the problem, or null when the values are fine.</summary>
+    private static IResult? CheckPlan(string name, int minSports, int? maxSports, decimal amount,
+        DateOnly validFrom, DateOnly? validUntil, int months)
+    {
+        if (name.Length is 0 or > 120) return Invalid("name", "Naziv je obavezan (najviše 120 znakova).");
+        if (minSports < 1) return Invalid("minSports", "Najmanje 1 sport.");
+        if (minSports > MaxSportsPerPlan) return Invalid("minSports", $"Najviše {MaxSportsPerPlan} sportova.");
+        if (maxSports is { } max && max < minSports) return Invalid("maxSports", "Najviše ne može biti manje od najmanje.");
+        if (maxSports is > MaxSportsPerPlan) return Invalid("maxSports", $"Najviše {MaxSportsPerPlan} sportova.");
+        if (amount <= 0 || amount > 10_000) return Invalid("amount", "Iznos mora biti veći od 0.");
+        if (validUntil is { } until && until < validFrom) return Invalid("validUntil", "Kraj ne može biti prije početka.");
+        if (months is < 1 or > 24) return Invalid("periodMonths", "Trajanje od 1 do 24 mjeseca.");
+        return null;
+    }
+
+    private static IResult OverlappingPlan() =>
+        Problem("Postoji cjenik za isti broj sportova koji se preklapa u vremenu.", StatusCodes.Status409Conflict);
 
     private static async Task<IResult> CreatePlan(CreateFeePlanRequest request, UfcxDbContext db, ClaimsPrincipal user)
     {
         if (!FeeAccess.CanManage(user.GetRoles())) return Results.Forbid();
 
         var name = request.Name?.Trim() ?? "";
-        if (name.Length is 0 or > 120) return Invalid("name", "Naziv je obavezan (najviše 120 znakova).");
-        if (request.MinSports < 1) return Invalid("minSports", "Najmanje 1 sport.");
-        if (request.MaxSports is { } max && max < request.MinSports) return Invalid("maxSports", "Najviše ne može biti manje od najmanje.");
-        if (request.Amount <= 0 || request.Amount > 10_000) return Invalid("amount", "Iznos mora biti veći od 0.");
-        if (request.ValidUntil is { } until && until < request.ValidFrom) return Invalid("validUntil", "Kraj ne može biti prije početka.");
+        var amount = decimal.Round(request.Amount, 2);   // checked after rounding: 0.004 would become 0.00
         var months = request.PeriodMonths ?? 1;
-        if (months is < 1 or > 24) return Invalid("periodMonths", "Trajanje od 1 do 24 mjeseca.");
+        var problem = CheckPlan(name, request.MinSports, request.MaxSports, amount, request.ValidFrom, request.ValidUntil, months);
+        if (problem is not null) return problem;
 
         var plan = new FeePlan
         {
             ClubId = user.GetClubId(), Name = name,
             MinSports = (short)request.MinSports, MaxSports = (short?)request.MaxSports,
-            Amount = decimal.Round(request.Amount, 2), PeriodMonths = (short)months,
+            Amount = amount, PeriodMonths = (short)months,
             ValidFrom = request.ValidFrom, ValidUntil = request.ValidUntil
         };
         db.FeePlans.Add(plan);
 
         try { await db.SaveChangesAsync(); }
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.ExclusionViolation })
-        { return Problem("Postoji cjenik za isti broj sportova koji se preklapa u vremenu.", StatusCodes.Status409Conflict); }
+        { return OverlappingPlan(); }
 
         return Results.Created($"/api/fee-plans/{plan.Id}", ToSummary(plan));
+    }
+
+    /// <summary>
+    /// Changes a plan, also to end it (set ValidUntil). The currency stays as it was. Periods already issued keep the
+    /// price they were issued at, because the price is copied into each period.
+    /// </summary>
+    private static async Task<IResult> UpdatePlan(long planId, UpdateFeePlanRequest request, UfcxDbContext db, ClaimsPrincipal user)
+    {
+        if (!FeeAccess.CanManage(user.GetRoles())) return Results.Forbid();
+
+        var clubId = user.GetClubId();
+        var plan = await db.FeePlans.FirstOrDefaultAsync(p => p.Id == planId && p.ClubId == clubId);
+        if (plan is null) return Results.NotFound();
+
+        var name = request.Name?.Trim() ?? "";
+        var amount = decimal.Round(request.Amount, 2);
+        var months = request.PeriodMonths ?? plan.PeriodMonths;
+        var problem = CheckPlan(name, request.MinSports, request.MaxSports, amount, request.ValidFrom, request.ValidUntil, months);
+        if (problem is not null) return problem;
+
+        plan.Name = name;
+        plan.MinSports = (short)request.MinSports;
+        plan.MaxSports = (short?)request.MaxSports;
+        plan.Amount = amount;
+        plan.PeriodMonths = (short)months;
+        plan.ValidFrom = request.ValidFrom;
+        plan.ValidUntil = request.ValidUntil;
+
+        try { await db.SaveChangesAsync(); }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.ExclusionViolation })
+        { return OverlappingPlan(); }
+
+        return Results.Ok(ToSummary(plan));
     }
 
     // ----- the overview of the whole club -----------------------------------------------------
