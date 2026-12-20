@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using UfcX.Api.Audit;
 using UfcX.Api.Auth;
 using UfcX.Api.Clubs;
 using UfcX.Api.Competitions;
@@ -128,6 +129,7 @@ app.MapGet("/health", async (UfcxDbContext db) =>
 app.MapAuthEndpoints();
 app.MapInvitationEndpoints();
 app.MapAccountEndpoints();
+app.MapAuditEndpoints();
 app.MapMemberEndpoints();
 app.MapGroupEndpoints();
 app.MapGroupMembershipEndpoints();

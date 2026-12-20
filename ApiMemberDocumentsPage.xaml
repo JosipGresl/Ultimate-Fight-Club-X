@@ -30,6 +30,8 @@
                 <Button Text="Fotografiraj sken" Command="{Binding ConsentFromCameraCommand}"
                         IsEnabled="{Binding IsNotBusy}" Style="{StaticResource PrimaryButton}" />
                 <Button Text="Odaberi datoteku" Command="{Binding ConsentFromFileCommand}" IsEnabled="{Binding IsNotBusy}" />
+                <Button Text="Povuci suglasnost" Command="{Binding RevokeConsentCommand}" IsEnabled="{Binding IsNotBusy}"
+                        IsVisible="{Binding CanRevokeConsent}" />
 
                 <Label Text="Učitani dokumenti" FontAttributes="Bold" Margin="0,24,0,0" IsVisible="{Binding CanOpenScans}" />
                 <Label Text="Još nema učitanih dokumenata." TextColor="Gray" IsVisible="{Binding NoDocuments}" />
@@ -42,7 +44,10 @@
                                 </Border.StrokeShape>
                                 <VerticalStackLayout Spacing="4">
                                     <Label Text="{Binding Line}" />
-                                    <Button Text="Otvori" Clicked="OnOpen" />
+                                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                        <Button Grid.Column="0" Text="Otvori" Clicked="OnOpen" />
+                                        <Button Grid.Column="1" Text="Obriši" Clicked="OnDelete" />
+                                    </Grid>
                                 </VerticalStackLayout>
                             </Border>
                         </DataTemplate>

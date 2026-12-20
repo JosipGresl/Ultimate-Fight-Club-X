@@ -67,6 +67,8 @@ namespace Ultimate_Fight_Club_X
             builder.Services.AddTransient<ApiInvitationsPage>();
             builder.Services.AddTransient<ChangePasswordViewModel>();
             builder.Services.AddTransient<ChangePasswordPage>();
+            builder.Services.AddTransient<ApiAuditLogViewModel>();
+            builder.Services.AddTransient<ApiAuditLogPage>();
             builder.Services.AddTransient<ApiDashboardViewModel>();
             builder.Services.AddTransient<ApiDashboardPage>();
             builder.Services.AddTransient<LoginViewModel>();

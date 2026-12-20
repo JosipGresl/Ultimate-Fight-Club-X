@@ -31,6 +31,8 @@ public partial class ApiDashboardViewModel(ApiClient api, AppNavigator navigator
     [ObservableProperty] private bool showRevenue;
     [ObservableProperty] private bool hasInactive;
     [ObservableProperty] private string errorMessage = "";
+    [ObservableProperty] private string infoMessage = "";
+    [ObservableProperty] private bool isRunningReminders;
     [ObservableProperty] private bool isRefreshing;
 
     [RelayCommand]
@@ -44,6 +46,25 @@ public partial class ApiDashboardViewModel(ApiClient api, AppNavigator navigator
 
     [RelayCommand]
     private Task OpenChangePasswordAsync() => Shell.Current.GoToAsync("apichangepassword");
+
+    [RelayCommand]
+    private Task OpenAuditLogAsync() => Shell.Current.GoToAsync("apiauditlog");
+
+    [RelayCommand]
+    private Task OpenNotificationsAsync() => Shell.Current.GoToAsync("apinotifications");
+
+    /// <summary>Writes the reminders now instead of waiting for the hourly run. Running it again changes nothing.</summary>
+    [RelayCommand]
+    private async Task RunRemindersAsync()
+    {
+        if (IsRunningReminders) return;
+        ErrorMessage = "";
+        InfoMessage = "";
+        IsRunningReminders = true;
+        try { InfoMessage = RecordTexts.ReminderResult(await api.RunRemindersAsync()); }
+        catch (ApiException ex) { ErrorMessage = ex.Message; }
+        finally { IsRunningReminders = false; }
+    }
 
     [RelayCommand]
     private Task SignOutAsync() => navigator.SignOutAsync();
