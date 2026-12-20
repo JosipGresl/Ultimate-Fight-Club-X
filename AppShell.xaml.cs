@@ -18,6 +18,8 @@
             Routing.RegisterRoute("apiaccounts", typeof(ApiAccountsPage));
             Routing.RegisterRoute("apiinvitations", typeof(ApiInvitationsPage));
             Routing.RegisterRoute("apichangepassword", typeof(ChangePasswordPage));
+            Routing.RegisterRoute("apiauditlog", typeof(ApiAuditLogPage));
+            Routing.RegisterRoute("apinotifications", typeof(NotificationsPage));
         }
     }
 }

@@ -22,6 +22,8 @@ public static class DocumentEndpoints
         api.MapPost("/members/{memberId:long}/consents", UploadConsent).DisableAntiforgery();
         api.MapGet("/members/{memberId:long}/documents", GetStatus);
         api.MapGet("/documents/{documentId:long}/file", DownloadFile);
+        api.MapDelete("/documents/{documentId:long}", DeleteDocument);
+        api.MapPost("/members/{memberId:long}/consents/revoke", RevokeConsents);
     }
 
     private static IResult Problem(string title, int status) => Results.Problem(title: title, statusCode: status);
@@ -249,5 +251,76 @@ public static class DocumentEndpoints
         http.Response.Headers.CacheControl = "no-store";
         http.Response.Headers.XContentTypeOptions = "nosniff";
         return Results.File(stream, document.ContentType, document.OriginalFilename ?? $"document-{document.Id}");
+    }
+
+    // ----- taking a document or a consent back (admin) ---------------------------------------
+
+    /// <summary>The day a consent ends: today, but never before it was signed (the database checks that too).</summary>
+    private static DateOnly EndDay(DateOnly today, DateOnly signedOn) => today < signedOn ? signedOn : today;
+
+    /// <summary>
+    /// Deletes a scan that was uploaded by mistake (admin). The record stays with a deletion date, the file itself is
+    /// removed from storage. What rested on the scan goes with it: a medical exam is removed (so the right scan can be
+    /// uploaded for the same date), a consent is ended, so the member is again missing a consent.
+    /// </summary>
+    private static async Task<IResult> DeleteDocument(
+        long documentId, UfcxDbContext db, IFileStore store, ClaimsPrincipal user,
+        HttpContext http, TimeProvider time, CancellationToken ct)
+    {
+        if (!user.GetRoles().Contains(ClubRoles.Admin)) return Results.Forbid();
+
+        var clubId = user.GetClubId();
+        var document = await db.Set<Document>()
+            .FirstOrDefaultAsync(d => d.Id == documentId && d.ClubId == clubId && d.DeletedAt == null, ct);
+        if (document is null) return Results.NotFound();
+
+        var today = await ClubClock.TodayAsync(db, clubId, time);
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+
+        document.DeletedAt = time.GetUtcNow();
+
+        var exams = await db.Set<MedicalExam>().Where(e => e.ClubId == clubId && e.DocumentId == documentId).ToListAsync(ct);
+        db.Set<MedicalExam>().RemoveRange(exams);
+
+        var consents = await db.Set<MemberConsent>()
+            .Where(c => c.ClubId == clubId && c.DocumentId == documentId && c.RevokedOn == null).ToListAsync(ct);
+        foreach (var consent in consents) consent.RevokedOn = EndDay(today, consent.SignedOn);
+
+        Audit(db, http, user, time, "document.delete", "document", document.Id);
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+
+        // After the commit: if the file cannot be removed the document is already gone for everyone, and the
+        // unreferenced file can be removed by hand.
+        try { await store.DeleteAsync(document.StorageKey, CancellationToken.None); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { }
+
+        return Results.NoContent();
+    }
+
+    /// <summary>
+    /// The member withdraws consent (admin): every consent of the member that has not ended ends today. The scans stay
+    /// as the record of what was signed. A new consent can be recorded afterwards.
+    /// </summary>
+    private static async Task<IResult> RevokeConsents(
+        long memberId, UfcxDbContext db, ClaimsPrincipal user, HttpContext http, TimeProvider time, CancellationToken ct)
+    {
+        if (!user.GetRoles().Contains(ClubRoles.Admin)) return Results.Forbid();
+
+        var member = await MemberEndpoints.Visible(db, user).AsNoTracking().FirstOrDefaultAsync(m => m.Id == memberId, ct);
+        if (member is null) return Results.NotFound();
+
+        var clubId = user.GetClubId();
+        var active = await db.Set<MemberConsent>()
+            .Where(c => c.ClubId == clubId && c.MemberId == memberId && c.RevokedOn == null).ToListAsync(ct);
+        if (active.Count == 0) return Problem("Član nema aktivnu suglasnost.", StatusCodes.Status409Conflict);
+
+        var today = await ClubClock.TodayAsync(db, clubId, time);
+        foreach (var consent in active) consent.RevokedOn = EndDay(today, consent.SignedOn);
+
+        Audit(db, http, user, time, "consent.revoke", "member", memberId);
+        await db.SaveChangesAsync(ct);
+
+        return Results.NoContent();
     }
 }

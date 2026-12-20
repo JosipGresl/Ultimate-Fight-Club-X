@@ -13,11 +13,15 @@
             <VerticalStackLayout Padding="16" Spacing="12">
 
                 <Label Text="{Binding ErrorMessage}" TextColor="Red" />
+                <Label Text="{Binding InfoMessage}" TextColor="#2E7D32" />
 
                 <Button Text="Postavke kluba" Command="{Binding OpenSettingsCommand}" IsVisible="{Binding IsAdmin}" />
                 <Button Text="Računi" Command="{Binding OpenAccountsCommand}" IsVisible="{Binding IsAdmin}" />
                 <Button Text="Pozivnice" Command="{Binding OpenInvitationsCommand}" />
                 <Button Text="Promijeni lozinku" Command="{Binding OpenChangePasswordCommand}" />
+                <Button Text="Obavijesti" Command="{Binding OpenNotificationsCommand}" />
+                <Button Text="Dnevnik promjena" Command="{Binding OpenAuditLogCommand}" IsVisible="{Binding IsAdmin}" />
+                <Button Text="Pokreni podsjetnike" Command="{Binding RunRemindersCommand}" IsVisible="{Binding IsAdmin}" />
 
                 <!-- Sažetak -->
                 <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="12">

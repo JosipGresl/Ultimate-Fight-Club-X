@@ -12,6 +12,7 @@ namespace Ultimate_Fight_Club_X.ViewModels;
 public class DocumentItem
 {
     public long Id { get; init; }
+    public string Kind { get; init; } = "";
     public string Line { get; init; } = "";
 }
 
@@ -40,6 +41,7 @@ public partial class ApiMemberDocumentsViewModel(ApiClient api, UserContext user
     [ObservableProperty] private bool needsSignerName;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(CannotOpenScans))] private bool canOpenScans;
     [ObservableProperty] private bool noDocuments;
+    [ObservableProperty] private bool canRevokeConsent;
     [ObservableProperty] private string errorMessage = "";
     [ObservableProperty] private string infoMessage = "";
     [ObservableProperty] private bool isRefreshing;
@@ -86,11 +88,12 @@ public partial class ApiMemberDocumentsViewModel(ApiClient api, UserContext user
             var consent = DocumentTexts.Consent(_requiredKind, status.ConsentPresent, status.ConsentSignedOn);
             ConsentText = consent.Text;
             ConsentColor = ToneColors.For(consent.Tone);
+            CanRevokeConsent = RecordTexts.CanRevokeConsent(user.IsAdmin, status.ConsentPresent);
 
             CanOpenScans = DocumentTexts.CanOpenScans(user.IsAdmin);
             Documents.Clear();
             foreach (var document in status.Documents)
-                Documents.Add(new DocumentItem { Id = document.Id, Line = DocumentTexts.DocumentLine(document, TimeZoneInfo.Local) });
+                Documents.Add(new DocumentItem { Id = document.Id, Kind = document.Kind, Line = DocumentTexts.DocumentLine(document, TimeZoneInfo.Local) });
             NoDocuments = CanOpenScans && Documents.Count == 0;
         }
         catch (ApiException ex) { ErrorMessage = ex.Message; }
@@ -210,6 +213,36 @@ public partial class ApiMemberDocumentsViewModel(ApiClient api, UserContext user
             "image/heic" => ".heic",
             _ => ""
         };
+    }
+
+    // ----- taking back (admin) --------------------------------------------------------------------
+
+    /// <summary>Deletes a scan that was uploaded by mistake. What rested on it (the exam, the consent) goes with it.</summary>
+    [RelayCommand]
+    private async Task DeleteAsync(DocumentItem? item)
+    {
+        if (item is null || IsBusy) return;
+        if (!await Shell.Current.DisplayAlert("Brisanje skena", RecordTexts.DeleteConfirm(item.Kind), "Obriši", "Odustani")) return;
+
+        await RunAsync(async () =>
+        {
+            await api.DeleteDocumentAsync(item.Id);
+            InfoMessage = "Sken je obrisan.";
+        });
+    }
+
+    /// <summary>The member withdraws consent: it ends today, the scans stay.</summary>
+    [RelayCommand]
+    private async Task RevokeConsentAsync()
+    {
+        if (IsBusy) return;
+        if (!await Shell.Current.DisplayAlert("Povlačenje suglasnosti", RecordTexts.RevokeConfirm(FullName), "Povuci", "Odustani")) return;
+
+        await RunAsync(async () =>
+        {
+            await api.RevokeConsentsAsync(_memberId);
+            InfoMessage = "Suglasnost je povučena.";
+        });
     }
 
     /// <summary>Runs one action with the busy indicator, shows what went wrong in words, and reloads the screen.</summary>

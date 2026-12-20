@@ -17,4 +17,10 @@ public partial class ApiMemberDocumentsPage : ContentPage
         if (sender is BindableObject { BindingContext: DocumentItem item })
             await _viewModel.OpenCommand.ExecuteAsync(item);
     }
+
+    private async void OnDelete(object? sender, EventArgs e)
+    {
+        if (sender is BindableObject { BindingContext: DocumentItem item })
+            await _viewModel.DeleteCommand.ExecuteAsync(item);
+    }
 }
