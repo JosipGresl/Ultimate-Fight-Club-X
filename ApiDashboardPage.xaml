@@ -15,6 +15,9 @@
                 <Label Text="{Binding ErrorMessage}" TextColor="Red" />
 
                 <Button Text="Postavke kluba" Command="{Binding OpenSettingsCommand}" IsVisible="{Binding IsAdmin}" />
+                <Button Text="Računi" Command="{Binding OpenAccountsCommand}" IsVisible="{Binding IsAdmin}" />
+                <Button Text="Pozivnice" Command="{Binding OpenInvitationsCommand}" />
+                <Button Text="Promijeni lozinku" Command="{Binding OpenChangePasswordCommand}" />
 
                 <!-- Sažetak -->
                 <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="12">

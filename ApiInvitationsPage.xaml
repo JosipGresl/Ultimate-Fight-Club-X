@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Ultimate_Fight_Club_X.ApiInvitationsPage"
+             Title="Pozivnice">
+
+    <Grid RowDefinitions="Auto,Auto,Auto,*" Margin="16" RowSpacing="8">
+
+        <Label Grid.Row="0" Text="Dodirni pozivnicu da je povučeš. Kôd se ne može ponovno prikazati; ako se izgubi, povuci pozivnicu i pošalji novu." TextColor="Gray" />
+
+        <HorizontalStackLayout Grid.Row="1" Spacing="8">
+            <Switch IsToggled="{Binding ShowClosed}" />
+            <Label Text="Prikaži i iskorištene i istekle" VerticalOptions="Center" />
+        </HorizontalStackLayout>
+
+        <Label Grid.Row="2" Text="{Binding ErrorMessage}" TextColor="Red" />
+
+        <Label Grid.Row="3" Text="Nema pozivnica." TextColor="Gray"
+               HorizontalOptions="Center" Margin="0,24,0,0" IsVisible="{Binding IsEmpty}" />
+
+        <RefreshView Grid.Row="3" IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
+            <CollectionView ItemsSource="{Binding Items}" SelectionMode="Single" SelectedItem="{Binding Selected}">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate>
+                        <VerticalStackLayout Padding="0,8">
+                            <Label Text="{Binding Title}" FontSize="18" />
+                            <Label Text="{Binding Details}" TextColor="Gray" IsVisible="{Binding HasDetails}" />
+                            <Label Text="{Binding StateText}" TextColor="{Binding StateColor}" FontAttributes="Bold" />
+                        </VerticalStackLayout>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </RefreshView>
+
+    </Grid>
+</ContentPage>
