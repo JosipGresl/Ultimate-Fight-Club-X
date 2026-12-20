@@ -15,6 +15,9 @@
             Routing.RegisterRoute("apifeeplans", typeof(ApiFeePlansPage));
             Routing.RegisterRoute("apifeeplanform", typeof(ApiFeePlanFormPage));
             Routing.RegisterRoute("apiclubsettings", typeof(ApiClubSettingsPage));
+            Routing.RegisterRoute("apiaccounts", typeof(ApiAccountsPage));
+            Routing.RegisterRoute("apiinvitations", typeof(ApiInvitationsPage));
+            Routing.RegisterRoute("apichangepassword", typeof(ChangePasswordPage));
         }
     }
 }

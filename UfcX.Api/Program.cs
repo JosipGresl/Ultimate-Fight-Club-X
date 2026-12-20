@@ -53,6 +53,18 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             NameClaimType = AuthClaims.Name,
             RoleClaimType = AuthClaims.Role
         };
+        o.Events = new JwtBearerEvents
+        {
+            // A deactivated account is refused at once, not when its token (30 minutes) runs out.
+            OnTokenValidated = async context =>
+            {
+                var db = context.HttpContext.RequestServices.GetRequiredService<UfcxDbContext>();
+                var known = long.TryParse(context.Principal?.FindFirst(AuthClaims.UserId)?.Value, out var userId);
+                var active = known && await db.AppUsers.AsNoTracking()
+                    .AnyAsync(u => u.Id == userId && u.IsActive, context.HttpContext.RequestAborted);
+                if (!active) context.Fail("The account is not active.");
+            }
+        };
     });
 
 builder.Services.AddAuthorizationBuilder()
@@ -115,6 +127,7 @@ app.MapGet("/health", async (UfcxDbContext db) =>
         : Results.Problem("Database is not reachable"));
 app.MapAuthEndpoints();
 app.MapInvitationEndpoints();
+app.MapAccountEndpoints();
 app.MapMemberEndpoints();
 app.MapGroupEndpoints();
 app.MapGroupMembershipEndpoints();

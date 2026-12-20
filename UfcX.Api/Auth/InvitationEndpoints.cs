@@ -14,6 +14,8 @@ public static class InvitationEndpoints
     public static void MapInvitationEndpoints(this IEndpointRouteBuilder app)
     {
         app.MapPost("/api/invitations", Create).RequireAuthorization("Staff");
+        app.MapGet("/api/invitations", List).RequireAuthorization("Staff");
+        app.MapDelete("/api/invitations/{id:long}", Revoke).RequireAuthorization("Staff");
     }
 
     private static async Task<IResult> Create(
@@ -72,5 +74,72 @@ public static class InvitationEndpoints
 
         return Results.Created($"/api/invitations/{invitation.Id}",
             new CreateInvitationResponse(invitation.Id, token, invitation.ExpiresAt));
+    }
+
+    /// <summary>
+    /// The invitations still waiting to be used (all of them with includeClosed). An admin sees the whole club's,
+    /// a trainer only their own. The code itself is not stored and so cannot be listed.
+    /// </summary>
+    private static async Task<IResult> List(
+        System.Security.Claims.ClaimsPrincipal principal, UfcxDbContext db, TimeProvider time, bool includeClosed = false)
+    {
+        var clubId = principal.GetClubId();
+        var userId = principal.GetUserId();
+        var isAdmin = principal.GetRoles().Contains(ClubRoles.Admin);
+        var now = time.GetUtcNow();
+
+        var query = db.Invitations.AsNoTracking().Where(i => i.ClubId == clubId);
+        if (!isAdmin) query = query.Where(i => i.InvitedByUserId == userId);
+        if (!includeClosed) query = query.Where(i => i.AcceptedAt == null && i.ExpiresAt > now);
+
+        var invitations = await query.OrderByDescending(i => i.CreatedAt).ThenByDescending(i => i.Id).Take(200).ToListAsync();
+
+        var memberIds = invitations.Where(i => i.MemberId != null).Select(i => i.MemberId!.Value).Distinct().ToList();
+        var memberNames = await db.Members.AsNoTracking().Where(m => m.ClubId == clubId && memberIds.Contains(m.Id))
+            .ToDictionaryAsync(m => m.Id, m => m.FullName);
+
+        var inviterIds = invitations.Select(i => i.InvitedByUserId).Distinct().ToList();
+        var inviterNames = await db.AppUsers.AsNoTracking().Where(u => inviterIds.Contains(u.Id))
+            .ToDictionaryAsync(u => u.Id, u => u.DisplayName);
+
+        var items = invitations.Select(i => new InvitationInfo(
+            i.Id, i.Email, i.Role, i.MemberId,
+            i.MemberId is { } memberId && memberNames.TryGetValue(memberId, out var memberName) ? memberName : null,
+            inviterNames.TryGetValue(i.InvitedByUserId, out var inviter) ? inviter : null,
+            i.CreatedAt, i.ExpiresAt, i.AcceptedAt,
+            InvitationRules.Check(now, i.ExpiresAt, i.AcceptedAt) switch
+            {
+                InvitationState.Usable => "pending",
+                InvitationState.Used => "accepted",
+                _ => "expired"
+            })).ToList();
+
+        return Results.Ok(items);
+    }
+
+    /// <summary>Takes back an invitation that has not been used (also an expired one). An admin any, a trainer their own.</summary>
+    private static async Task<IResult> Revoke(
+        long id, System.Security.Claims.ClaimsPrincipal principal, UfcxDbContext db, HttpContext http, TimeProvider time)
+    {
+        var clubId = principal.GetClubId();
+        var userId = principal.GetUserId();
+        var isAdmin = principal.GetRoles().Contains(ClubRoles.Admin);
+
+        var invitation = await db.Invitations.FirstOrDefaultAsync(i =>
+            i.Id == id && i.ClubId == clubId && (isAdmin || i.InvitedByUserId == userId));
+        if (invitation is null) return Results.NotFound();
+        if (invitation.AcceptedAt is not null)
+            return Results.Problem(title: "Pozivnica je već iskorištena.", statusCode: StatusCodes.Status409Conflict);
+
+        db.Invitations.Remove(invitation);
+        db.AuditLog.Add(new AuditLogEntry
+        {
+            ClubId = clubId, UserId = userId, Action = "invitation.revoke",
+            EntityType = "invitation", EntityId = invitation.Id, OccurredAt = time.GetUtcNow(),
+            IpAddress = http.Connection.RemoteIpAddress
+        });
+        await db.SaveChangesAsync();
+
+        return Results.NoContent();
     }
 }

@@ -32,6 +32,7 @@
                     </BindableLayout.ItemTemplate>
                 </VerticalStackLayout>
 
+                <Button Text="Promijeni lozinku" Clicked="OnChangePasswordClicked" />
                 <Button Text="Odjava" Command="{Binding SignOutCommand}" />
             </VerticalStackLayout>
         </ScrollView>

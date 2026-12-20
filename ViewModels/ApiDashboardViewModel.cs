@@ -37,6 +37,15 @@ public partial class ApiDashboardViewModel(ApiClient api, AppNavigator navigator
     private Task OpenSettingsAsync() => Shell.Current.GoToAsync("apiclubsettings");
 
     [RelayCommand]
+    private Task OpenAccountsAsync() => Shell.Current.GoToAsync("apiaccounts");
+
+    [RelayCommand]
+    private Task OpenInvitationsAsync() => Shell.Current.GoToAsync("apiinvitations");
+
+    [RelayCommand]
+    private Task OpenChangePasswordAsync() => Shell.Current.GoToAsync("apichangepassword");
+
+    [RelayCommand]
     private Task SignOutAsync() => navigator.SignOutAsync();
 
     [RelayCommand]
