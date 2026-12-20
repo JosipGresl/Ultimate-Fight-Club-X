@@ -16,13 +16,17 @@
                     SelectedItem="{Binding SelectedSession}" />
 
             <Button Text="Novi trening" Command="{Binding ToggleCreateCommand}" />
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="8" IsVisible="{Binding HasSession}">
+                <Button Grid.Column="0" Text="Uredi trening" Command="{Binding EditSessionCommand}" />
+                <Button Grid.Column="1" Text="Otkaži trening" Command="{Binding CancelSessionCommand}" />
+            </Grid>
             <Button Text="Upravljanje grupama" Command="{Binding ManageGroupsCommand}" IsVisible="{Binding CanManageGroups}" />
 
             <VerticalStackLayout Spacing="8" IsVisible="{Binding IsCreating}">
                 <DatePicker Date="{Binding NewDate}" />
                 <TimePicker Time="{Binding NewTime}" />
                 <Entry Placeholder="Trajanje u minutama" Keyboard="Numeric" Text="{Binding NewMinutes}" />
-                <Button Text="Spremi trening" Command="{Binding CreateSessionCommand}"
+                <Button Text="{Binding SaveSessionText}" Command="{Binding CreateSessionCommand}"
                         Style="{StaticResource PrimaryButton}" />
             </VerticalStackLayout>
 

@@ -10,6 +10,10 @@
 
                 <Label Text="{Binding GroupName}" FontSize="24" FontAttributes="Bold" />
                 <Label Text="{Binding SportName}" TextColor="Gray" />
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                    <Button Grid.Column="0" Text="Preimenuj" Command="{Binding RenameGroupCommand}" />
+                    <Button Grid.Column="1" Text="{Binding ToggleActiveText}" Command="{Binding ToggleActiveCommand}" />
+                </Grid>
                 <Label Text="{Binding ErrorMessage}" TextColor="Red" />
 
                 <Label Text="Treneri" FontAttributes="Bold" Margin="0,16,0,0" />

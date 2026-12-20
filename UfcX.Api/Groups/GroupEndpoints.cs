@@ -16,8 +16,11 @@ public static class GroupEndpoints
         var api = app.MapGroup("/api").RequireAuthorization();
         api.MapGet("/groups", ListGroups);
         api.MapPost("/groups", CreateGroup);
+        api.MapPut("/groups/{groupId:long}", UpdateGroup);
         api.MapGet("/groups/{groupId:long}/sessions", ListSessions);
         api.MapPost("/groups/{groupId:long}/sessions", CreateSession);
+        api.MapPut("/sessions/{sessionId:long}", UpdateSession);
+        api.MapDelete("/sessions/{sessionId:long}", DeleteSession);
         api.MapGet("/sessions/{sessionId:long}/attendance", GetAttendance);
         api.MapPut("/sessions/{sessionId:long}/attendance", RecordAttendance);
         api.MapGet("/members/{memberId:long}/attendance", MemberAttendance);
@@ -98,6 +101,7 @@ public static class GroupEndpoints
         var clubId = user.GetClubId();
         var sport = await db.Sports.AsNoTracking().FirstOrDefaultAsync(s => s.Id == request.SportId && s.ClubId == clubId);
         if (sport is null) return Invalid("sportId", "Sport ne postoji.");
+        if (!sport.IsActive) return Invalid("sportId", "Sport nije aktivan.");
 
         var group = new TrainingGroup { ClubId = clubId, SportId = sport.Id, Name = name };
         db.TrainingGroups.Add(group);
@@ -108,6 +112,46 @@ public static class GroupEndpoints
 
         return Results.Created($"/api/groups/{group.Id}",
             new GroupSummary(group.Id, group.Name, sport.Id, sport.Name, group.IsActive));
+    }
+
+    private static void Audit(UfcxDbContext db, HttpContext http, ClaimsPrincipal user, TimeProvider time,
+        string action, string entityType, long entityId) =>
+        db.AuditLog.Add(new AuditLogEntry
+        {
+            ClubId = user.GetClubId(), UserId = user.GetUserId(), Action = action, EntityType = entityType,
+            EntityId = entityId, OccurredAt = time.GetUtcNow(), IpAddress = http.Connection.RemoteIpAddress
+        });
+
+    /// <summary>
+    /// Renames a group or switches it off and on (admin). The sport of a group does not change, because the
+    /// history (members, trainings) belongs to it. A group can only be switched on again while its sport is active.
+    /// </summary>
+    private static async Task<IResult> UpdateGroup(
+        long groupId, UpdateGroupRequest request, UfcxDbContext db, ClaimsPrincipal user, HttpContext http, TimeProvider time)
+    {
+        if (!AttendanceRules.CanCreateGroups(user.GetRoles())) return Results.Forbid();
+
+        var name = request.Name?.Trim() ?? "";
+        if (name.Length is 0 or > 100) return Invalid("name", "Naziv je obavezan (najviše 100 znakova).");
+        if (request.IsActive is not { } isActive) return Invalid("isActive", "Upiši je li grupa aktivna.");
+
+        var clubId = user.GetClubId();
+        var group = await db.TrainingGroups.Include(g => g.Sport)
+            .FirstOrDefaultAsync(g => g.Id == groupId && g.ClubId == clubId);
+        if (group is null) return Results.NotFound();
+
+        if (isActive && !group.IsActive && !group.Sport.IsActive)
+            return Problem("Sport ove grupe nije aktivan. Prvo ga aktiviraj.", StatusCodes.Status409Conflict);
+
+        group.Name = name;
+        group.IsActive = isActive;
+        Audit(db, http, user, time, "group.update", "group", group.Id);
+
+        try { await db.SaveChangesAsync(); }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        { return Problem("Grupa s tim nazivom već postoji.", StatusCodes.Status409Conflict); }
+
+        return Results.Ok(new GroupSummary(group.Id, group.Name, group.SportId, group.Sport.Name, group.IsActive));
     }
 
     // ----- sessions ------------------------------------------------------------------------
@@ -163,6 +207,62 @@ public static class GroupEndpoints
 
         return Results.Created($"/api/sessions/{session.Id}/attendance",
             new SessionSummary(session.Id, session.GroupId, session.StartsAt, session.EndsAt, session.TrainerUserId));
+    }
+
+    /// <summary>
+    /// Changes the time of a training (an admin any, a trainer of their own groups). Once attendance is recorded the
+    /// training may only move within the same day, because the recorded members were in the group on that day.
+    /// </summary>
+    private static async Task<IResult> UpdateSession(
+        long sessionId, UpdateSessionRequest request, UfcxDbContext db, ClaimsPrincipal user, HttpContext http, TimeProvider time)
+    {
+        if (!AttendanceRules.CanRecord(user.GetRoles())) return Results.Forbid();
+        if (request.StartsAt is not { } requestedStart || request.EndsAt is not { } requestedEnd)
+            return Invalid("startsAt", "Upiši početak i kraj treninga.");
+
+        if (await RunnableSessionAsync(db, user, sessionId) is null) return Results.NotFound();
+
+        var session = await db.TrainingSessions.FirstAsync(s => s.Id == sessionId);
+        var group = await db.TrainingGroups.AsNoTracking().FirstAsync(g => g.Id == session.GroupId);
+        if (!group.IsActive) return Problem("Grupa nije aktivna.", StatusCodes.Status409Conflict);
+
+        var startsAt = requestedStart.ToUniversalTime();
+        var endsAt = requestedEnd.ToUniversalTime();
+        var error = SessionRules.Validate(startsAt, endsAt);
+        if (error is not null) return Invalid("endsAt", error);
+
+        if (await db.Attendance.AnyAsync(a => a.SessionId == sessionId))
+        {
+            var before = await LocalDateAsync(db, session.ClubId, session.StartsAt);
+            var after = await LocalDateAsync(db, session.ClubId, startsAt);
+            if (before != after)
+                return Problem("Dolasci su već evidentirani pa se trening ne može prebaciti na drugi dan.", StatusCodes.Status409Conflict);
+        }
+
+        session.StartsAt = startsAt;
+        session.EndsAt = endsAt;
+        Audit(db, http, user, time, "session.update", "session", session.Id);
+        await db.SaveChangesAsync();
+
+        return Results.Ok(new SessionSummary(session.Id, session.GroupId, session.StartsAt, session.EndsAt, session.TrainerUserId));
+    }
+
+    /// <summary>Cancels a training that nobody was marked at. With recorded attendance it stays, so the history is not lost.</summary>
+    private static async Task<IResult> DeleteSession(
+        long sessionId, UfcxDbContext db, ClaimsPrincipal user, HttpContext http, TimeProvider time)
+    {
+        if (!AttendanceRules.CanRecord(user.GetRoles())) return Results.Forbid();
+        if (await RunnableSessionAsync(db, user, sessionId) is null) return Results.NotFound();
+
+        if (await db.Attendance.AnyAsync(a => a.SessionId == sessionId))
+            return Problem("Za ovaj trening su već evidentirani dolasci pa se ne može otkazati.", StatusCodes.Status409Conflict);
+
+        var session = await db.TrainingSessions.FirstAsync(s => s.Id == sessionId);
+        db.TrainingSessions.Remove(session);
+        Audit(db, http, user, time, "session.cancel", "session", session.Id);
+        await db.SaveChangesAsync();
+
+        return Results.NoContent();
     }
 
     // ----- attendance ----------------------------------------------------------------------
