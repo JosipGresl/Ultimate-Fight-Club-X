@@ -124,6 +124,53 @@ public partial class ApiGroupsViewModel(ApiClient api, ServerSettings server) : 
         catch (ApiException ex) { ErrorMessage = MemberRules.Describe(ex); }
     }
 
+    /// <summary>Pick a sport, then rename it or switch it off or on.</summary>
+    [RelayCommand]
+    private async Task ManageSportsAsync()
+    {
+        ErrorMessage = "";
+        try
+        {
+            var sports = GroupChangeTexts.SortSports(await api.GetSportsAsync());
+            if (sports.Count == 0)
+            {
+                ErrorMessage = "Još nema sportova (gumb \"Novi sport\").";
+                return;
+            }
+
+            var labels = sports.Select(GroupChangeTexts.SportLine).ToArray();
+            var picked = await Shell.Current.DisplayActionSheet("Sportovi", "Zatvori", null, labels);
+            var index = Array.IndexOf(labels, picked);
+            if (index < 0) return;
+            var sport = sports[index];
+
+            var action = await Shell.Current.DisplayActionSheet(sport.Name, "Odustani", null, GroupChangeTexts.Actions(sport.IsActive));
+            switch (action)
+            {
+                case GroupChangeTexts.ActionRename:
+                    var name = await Shell.Current.DisplayPromptAsync(
+                        "Preimenuj sport", "Naziv sporta", "Spremi", "Odustani", initialValue: sport.Name, maxLength: GroupTexts.MaxNameLength);
+                    if (name is null) return;
+                    var error = GroupTexts.ValidateName(name);
+                    if (error is not null) { ErrorMessage = error; return; }
+                    await api.UpdateSportAsync(sport.Id, name.Trim(), sport.IsActive);
+                    break;
+                case GroupChangeTexts.ActionDeactivate:
+                    if (!await Shell.Current.DisplayAlert("Deaktivacija sporta", GroupChangeTexts.DeactivateSportConfirm(sport.Name), "Deaktiviraj", "Odustani"))
+                        return;
+                    await api.UpdateSportAsync(sport.Id, sport.Name, false);
+                    break;
+                case GroupChangeTexts.ActionActivate:
+                    await api.UpdateSportAsync(sport.Id, sport.Name, true);
+                    break;
+                default:
+                    return;
+            }
+            await LoadAsync();   // the groups show the name of their sport
+        }
+        catch (ApiException ex) { ErrorMessage = MemberRules.Describe(ex); }
+    }
+
     [RelayCommand]
     private async Task NewGroupAsync()
     {

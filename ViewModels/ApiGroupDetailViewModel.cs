@@ -22,6 +22,7 @@ public class GroupTrainerRow
 public partial class ApiGroupDetailViewModel(ApiClient api) : ObservableObject, IQueryAttributable
 {
     private long _groupId;
+    private GroupSummary? _group;
     private List<GroupMemberInfo> _members = [];
     private List<TrainerInfo> _trainers = [];
 
@@ -30,6 +31,7 @@ public partial class ApiGroupDetailViewModel(ApiClient api) : ObservableObject, 
 
     [ObservableProperty] private string groupName = "";
     [ObservableProperty] private string sportName = "";
+    [ObservableProperty] private string toggleActiveText = "Deaktiviraj grupu";
     [ObservableProperty] private bool noMembers;
     [ObservableProperty] private bool noTrainers;
     [ObservableProperty] private string errorMessage = "";
@@ -61,8 +63,10 @@ public partial class ApiGroupDetailViewModel(ApiClient api) : ObservableObject, 
         {
             var group = (await api.GetGroupsAsync()).FirstOrDefault(g => g.Id == _groupId);
             if (group is null) { ErrorMessage = "Grupa ne postoji."; return; }
+            _group = group;
             GroupName = group.Name;
             SportName = GroupTexts.Subtitle(group);
+            ToggleActiveText = GroupChangeTexts.ToggleGroupText(group.IsActive);
 
             _members = await api.GetGroupMembersAsync(_groupId);
             _trainers = await api.GetGroupTrainersAsync(_groupId);
@@ -79,6 +83,36 @@ public partial class ApiGroupDetailViewModel(ApiClient api) : ObservableObject, 
         }
         catch (ApiException ex) { ErrorMessage = ex.Message; }
         finally { IsRefreshing = false; }
+    }
+
+    [RelayCommand]
+    private async Task RenameGroupAsync()
+    {
+        var group = _group;
+        if (group is null) return;
+
+        var name = await Shell.Current.DisplayPromptAsync(
+            "Preimenuj grupu", "Naziv grupe", "Spremi", "Odustani", initialValue: group.Name, maxLength: GroupTexts.MaxNameLength);
+        if (name is null) return;   // cancelled
+
+        var error = GroupTexts.ValidateName(name);
+        if (error is not null) { ErrorMessage = error; return; }
+
+        await RunAsync(() => api.UpdateGroupAsync(group.Id, name.Trim(), group.IsActive));
+    }
+
+    /// <summary>Switches the group off (no new trainings or members; what it has stays) or on again.</summary>
+    [RelayCommand]
+    private async Task ToggleActiveAsync()
+    {
+        var group = _group;
+        if (group is null) return;
+
+        if (group.IsActive &&
+            !await Shell.Current.DisplayAlert("Deaktivacija grupe", GroupChangeTexts.DeactivateGroupConfirm(group.Name), "Deaktiviraj", "Odustani"))
+            return;
+
+        await RunAsync(() => api.UpdateGroupAsync(group.Id, group.Name, !group.IsActive));
     }
 
     [RelayCommand]

@@ -32,6 +32,7 @@ public partial class ApiAttendanceViewModel(ApiClient api, UserContext user) : O
 {
     private readonly TimeZoneInfo _zone = TimeZoneInfo.Local;
     private bool _loadingGroups;
+    private long? _editingSessionId;   // set while the form below changes an existing training
 
     /// <summary>Only an admin manages groups; the server refuses everyone else anyway.</summary>
     public bool CanManageGroups => user.IsAdmin;
@@ -48,6 +49,8 @@ public partial class ApiAttendanceViewModel(ApiClient api, UserContext user) : O
     [ObservableProperty] private bool isBusy;
     [ObservableProperty] private bool hasRows;
     [ObservableProperty] private bool hasNoGroups;
+    [ObservableProperty] private bool hasSession;
+    [ObservableProperty] private string saveSessionText = "Spremi trening";
 
     // the form for a new training
     [ObservableProperty] private bool isCreating;
@@ -60,7 +63,11 @@ public partial class ApiAttendanceViewModel(ApiClient api, UserContext user) : O
         if (!_loadingGroups) _ = LoadSessionsAsync();
     }
 
-    partial void OnSelectedSessionChanged(SessionOption? value) => _ = LoadRowsAsync();
+    partial void OnSelectedSessionChanged(SessionOption? value)
+    {
+        HasSession = value is not null;
+        _ = LoadRowsAsync();
+    }
 
     [RelayCommand]
     public async Task LoadAsync()
@@ -168,7 +175,49 @@ public partial class ApiAttendanceViewModel(ApiClient api, UserContext user) : O
     }
 
     [RelayCommand]
-    private void ToggleCreate() => IsCreating = !IsCreating;
+    private void ToggleCreate()
+    {
+        _editingSessionId = null;
+        SaveSessionText = "Spremi trening";
+        IsCreating = !IsCreating;
+    }
+
+    /// <summary>Fills the same form with the chosen training, so that its time can be changed.</summary>
+    [RelayCommand]
+    private void EditSession()
+    {
+        if (SelectedSession is null) return;
+
+        var (day, time) = GroupChangeTexts.LocalStart(SelectedSession.Session, _zone);
+        NewDate = day;
+        NewTime = time;
+        NewMinutes = GroupChangeTexts.Minutes(SelectedSession.Session).ToString();
+        _editingSessionId = SelectedSession.Session.Id;
+        SaveSessionText = "Spremi promjenu";
+        IsCreating = true;
+    }
+
+    /// <summary>Takes a training out of the schedule. The server refuses it once attendance has been recorded.</summary>
+    [RelayCommand]
+    private async Task CancelSessionAsync()
+    {
+        var option = SelectedSession;
+        if (option is null) return;
+
+        if (!await Shell.Current.DisplayAlert("Otkaži trening", GroupChangeTexts.CancelSessionConfirm(option.Text), "Otkaži trening", "Odustani"))
+            return;
+
+        ErrorMessage = "";
+        IsBusy = true;
+        try
+        {
+            await api.CancelSessionAsync(option.Session.Id);
+            await LoadSessionsAsync();
+            StatusMessage = "Trening je otkazan.";
+        }
+        catch (ApiException ex) { ErrorMessage = ex.Message; }
+        finally { IsBusy = false; }
+    }
 
     [RelayCommand]
     private Task ManageGroupsAsync() => Shell.Current.GoToAsync("apigroups");
@@ -190,9 +239,19 @@ public partial class ApiAttendanceViewModel(ApiClient api, UserContext user) : O
         IsBusy = true;
         try
         {
-            var created = await api.CreateSessionAsync(SelectedGroup.Id, start, end);
+            long id;
+            if (_editingSessionId is { } editing)
+            {
+                id = (await api.UpdateSessionAsync(editing, start, end)).Id;
+                _editingSessionId = null;
+                SaveSessionText = "Spremi trening";
+            }
+            else
+            {
+                id = (await api.CreateSessionAsync(SelectedGroup.Id, start, end)).Id;
+            }
             IsCreating = false;
-            await LoadSessionsAsync(created.Id);
+            await LoadSessionsAsync(id);
         }
         catch (ApiException ex) { ErrorMessage = ex.Message; }
         finally { IsBusy = false; }

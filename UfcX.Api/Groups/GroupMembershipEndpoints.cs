@@ -21,6 +21,7 @@ public static class GroupMembershipEndpoints
 
         api.MapGet("/sports", ListSports);
         api.MapPost("/sports", CreateSport);
+        api.MapPut("/sports/{sportId:long}", UpdateSport);
         api.MapGet("/trainers", ListTrainers);
 
         api.MapGet("/groups/{groupId:long}/members", ListGroupMembers);
@@ -87,6 +88,39 @@ public static class GroupMembershipEndpoints
         { return Problem("Sport s tim nazivom već postoji.", StatusCodes.Status409Conflict); }
 
         return Results.Created($"/api/sports/{sport.Id}", new SportInfo(sport.Id, sport.Name, sport.IsActive));
+    }
+
+    /// <summary>Renames a sport or switches it off and on. A sport with active groups cannot be switched off.</summary>
+    private static async Task<IResult> UpdateSport(
+        long sportId, UpdateSportRequest request, UfcxDbContext db, ClaimsPrincipal user, HttpContext http, TimeProvider time)
+    {
+        if (!GroupMembershipRules.CanManage(user.GetRoles())) return Results.Forbid();
+
+        var nameError = GroupMembershipRules.ValidateSportName(request.Name);
+        if (nameError is not null) return Invalid("name", nameError);
+        if (request.IsActive is not { } isActive) return Invalid("isActive", "Upiši je li sport aktivan.");
+
+        var clubId = user.GetClubId();
+        var sport = await db.Sports.FirstOrDefaultAsync(s => s.Id == sportId && s.ClubId == clubId);
+        if (sport is null) return Results.NotFound();
+
+        if (!isActive && sport.IsActive &&
+            await db.TrainingGroups.AnyAsync(g => g.ClubId == clubId && g.SportId == sportId && g.IsActive))
+            return Problem("Sport ima aktivne grupe. Prvo deaktiviraj njegove grupe.", StatusCodes.Status409Conflict);
+
+        sport.Name = request.Name!.Trim();
+        sport.IsActive = isActive;
+        db.AuditLog.Add(new AuditLogEntry
+        {
+            ClubId = clubId, UserId = user.GetUserId(), Action = "sport.update", EntityType = "sport",
+            EntityId = sport.Id, OccurredAt = time.GetUtcNow(), IpAddress = http.Connection.RemoteIpAddress
+        });
+
+        try { await db.SaveChangesAsync(); }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        { return Problem("Sport s tim nazivom već postoji.", StatusCodes.Status409Conflict); }
+
+        return Results.Ok(new SportInfo(sport.Id, sport.Name, sport.IsActive));
     }
 
     // ----- members of a group -----------------------------------------------------------------
