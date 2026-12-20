@@ -4,7 +4,7 @@
              x:Class="Ultimate_Fight_Club_X.ApiGroupsPage"
              Title="Grupe">
 
-    <Grid RowDefinitions="Auto,Auto,*" Margin="16" RowSpacing="8">
+    <Grid RowDefinitions="Auto,Auto,Auto,Auto,*" Margin="16" RowSpacing="8">
 
         <Grid Grid.Row="0" ColumnDefinitions="*,*" ColumnSpacing="8">
             <Button Grid.Column="0" Text="Nova grupa" Command="{Binding NewGroupCommand}"
@@ -12,12 +12,28 @@
             <Button Grid.Column="1" Text="Novi sport" Command="{Binding NewSportCommand}" />
         </Grid>
 
-        <Label Grid.Row="1" Text="{Binding ErrorMessage}" TextColor="Red" />
+        <Button Grid.Row="1" Text="Pozovi trenera" Command="{Binding InviteTrainerCommand}" />
 
-        <Label Grid.Row="2" Text="Još nema grupa." TextColor="Gray" HorizontalOptions="Center"
+        <Border Grid.Row="2" IsVisible="{Binding HasInvite}" Padding="12" StrokeThickness="1">
+            <Border.StrokeShape>
+                <RoundRectangle CornerRadius="10" />
+            </Border.StrokeShape>
+            <VerticalStackLayout Spacing="8">
+                <Label Text="Pozivnica za trenera" FontAttributes="Bold" />
+                <Label Text="{Binding InviteInfoText}" />
+                <Label Text="{Binding InviteCode}" FontAttributes="Bold" LineBreakMode="CharacterWrap" />
+                <Button Text="Podijeli" Command="{Binding ShareInviteCommand}" Style="{StaticResource PrimaryButton}" />
+                <Button Text="Kopiraj poruku" Command="{Binding CopyInviteCommand}" />
+                <Button Text="Sakrij kod" Command="{Binding HideInviteCommand}" />
+            </VerticalStackLayout>
+        </Border>
+
+        <Label Grid.Row="3" Text="{Binding ErrorMessage}" TextColor="Red" />
+
+        <Label Grid.Row="4" Text="Još nema grupa." TextColor="Gray" HorizontalOptions="Center"
                Margin="0,24,0,0" IsVisible="{Binding IsEmpty}" />
 
-        <RefreshView Grid.Row="2" IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
+        <RefreshView Grid.Row="4" IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
             <CollectionView ItemsSource="{Binding Groups}" SelectionMode="Single" SelectedItem="{Binding Selected}">
                 <CollectionView.ItemTemplate>
                     <DataTemplate>

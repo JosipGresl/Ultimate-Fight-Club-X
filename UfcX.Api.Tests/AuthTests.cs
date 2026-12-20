@@ -33,6 +33,25 @@ public class AuthTests(ApiFixture fixture)
         return (client, login);
     }
 
+    /// <summary>The trainer trains a group the member is in now.</summary>
+    private async Task PutMemberInTrainersGroupAsync(long trainerUserId, long memberId) =>
+        await fixture.WithDbAsync(async db =>
+        {
+            var sport = new Sport { ClubId = fixture.ClubId, Name = $"Sport {Guid.NewGuid():N}" };
+            db.Sports.Add(sport);
+            await db.SaveChangesAsync();
+            var group = new TrainingGroup { ClubId = fixture.ClubId, SportId = sport.Id, Name = $"Group {Guid.NewGuid():N}" };
+            db.TrainingGroups.Add(group);
+            await db.SaveChangesAsync();
+            db.GroupTrainers.Add(new GroupTrainer { ClubId = fixture.ClubId, GroupId = group.Id, UserId = trainerUserId });
+            db.GroupMemberships.Add(new GroupMembership
+            {
+                ClubId = fixture.ClubId, GroupId = group.Id, MemberId = memberId,
+                JoinedOn = DateOnly.FromDateTime(DateTime.UtcNow).AddMonths(-1)
+            });
+            await db.SaveChangesAsync();
+        });
+
     private Task<(HttpClient Client, LoginResponse Login)> SignInAsAdminAsync() =>
         SignInAsync(ApiFixture.AdminEmail, ApiFixture.AdminPassword);
 
@@ -174,12 +193,29 @@ public class AuthTests(ApiFixture fixture)
         var trainerEmail = NewEmail();
         var trainerInvitation = await InviteSucceedsAsync(adminClient, trainerEmail, ClubRoles.Trainer);
         Assert.Equal(HttpStatusCode.Created, (await AcceptAsync(trainerInvitation.Token)).StatusCode);
-        var (trainerClient, _) = await SignInAsync(trainerEmail);
+        var (trainerClient, trainerLogin) = await SignInAsync(trainerEmail);
         var memberId = await fixture.AddMemberAsync("Member For Trainer", new DateOnly(1995, 5, 5));
+        await PutMemberInTrainersGroupAsync(trainerLogin.User.Id, memberId);
 
         Assert.Equal(HttpStatusCode.Forbidden, (await InviteAsync(trainerClient, NewEmail(), ClubRoles.Admin)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await InviteAsync(trainerClient, NewEmail(), ClubRoles.Trainer)).StatusCode);
         Assert.Equal(HttpStatusCode.Created, (await InviteAsync(trainerClient, NewEmail(), ClubRoles.Member, memberId)).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_trainer_cannot_invite_a_member_outside_their_groups()
+    {
+        var (adminClient, _) = await SignInAsAdminAsync();
+        var trainerEmail = NewEmail();
+        var trainerInvitation = await InviteSucceedsAsync(adminClient, trainerEmail, ClubRoles.Trainer);
+        Assert.Equal(HttpStatusCode.Created, (await AcceptAsync(trainerInvitation.Token)).StatusCode);
+        var (trainerClient, _) = await SignInAsync(trainerEmail);
+        var outsider = await fixture.AddMemberAsync("Not In Any Group", new DateOnly(1995, 5, 5));
+
+        // The same answer as for a member that does not exist, and no invitation is made.
+        Assert.Equal(HttpStatusCode.NotFound, (await InviteAsync(trainerClient, NewEmail(), ClubRoles.Member, outsider)).StatusCode);
+        // The admin sees every member of the club.
+        Assert.Equal(HttpStatusCode.Created, (await InviteAsync(adminClient, NewEmail(), ClubRoles.Member, outsider)).StatusCode);
     }
 
     [Fact]

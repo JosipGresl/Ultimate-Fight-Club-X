@@ -17,9 +17,12 @@ public class MemberGroupItem
 }
 
 /// <summary>One member, with the groups they are in. Admins can edit, end the membership and change groups.</summary>
-public partial class ApiMemberDetailViewModel(ApiClient api, UserContext user) : ObservableObject, IQueryAttributable
+public partial class ApiMemberDetailViewModel(ApiClient api, UserContext user, ServerSettings server) : ObservableObject, IQueryAttributable
 {
     private long _memberId;
+    private int? _age;
+    private string _inviteMessage = "";
+    private string _inviteInfo = "";
 
     public ObservableCollection<MemberGroupItem> Groups { get; } = new();
 
@@ -33,6 +36,10 @@ public partial class ApiMemberDetailViewModel(ApiClient api, UserContext user) :
     [ObservableProperty] private bool canEdit;
     [ObservableProperty] private bool canEnd;
     [ObservableProperty] private bool canAddToGroup;
+    [ObservableProperty] private bool canInvite;
+    [ObservableProperty] private bool hasInvite;
+    [ObservableProperty] private string inviteInfoText = "";
+    [ObservableProperty] private string inviteCode = "";
     [ObservableProperty] private string errorMessage = "";
     [ObservableProperty] private bool isRefreshing;
 
@@ -76,6 +83,8 @@ public partial class ApiMemberDetailViewModel(ApiClient api, UserContext user) :
             CanEdit = user.IsAdmin;
             CanEnd = user.IsAdmin && active;
             CanAddToGroup = user.IsAdmin && active;
+            CanInvite = active;   // admin and trainer may invite; the server checks which members a trainer may see
+            _age = MemberRules.Age(member.DateOfBirth, DateOnly.FromDateTime(DateTime.Today));
 
             Groups.Clear();
             foreach (var g in _groups)
@@ -106,6 +115,70 @@ public partial class ApiMemberDetailViewModel(ApiClient api, UserContext user) :
 
     [RelayCommand]
     private Task EditAsync() => Shell.Current.GoToAsync($"apimemberform?memberId={_memberId}");
+
+    // ----- inviting the member (or a guardian) into the app ------------------------------------
+
+    [RelayCommand]
+    private async Task InviteAsync()
+    {
+        ErrorMessage = "";
+
+        var roles = InvitationTexts.RolesFor(_age);
+        var role = roles[0];
+        if (roles.Count > 1)
+        {
+            var labels = roles.Select(InvitationTexts.RoleLabel).ToArray();
+            var picked = await Shell.Current.DisplayActionSheet("Tko se poziva?", "Odustani", null, labels);
+            var index = Array.IndexOf(labels, picked);
+            if (index < 0) return;
+            role = roles[index];
+        }
+
+        var email = await Shell.Current.DisplayPromptAsync(
+            "Pozovi u aplikaciju", $"E-pošta ({InvitationTexts.RoleLabel(role).ToLower()}):",
+            "Napravi pozivnicu", "Odustani", "ime@primjer.hr", 200, Keyboard.Email);
+        if (email is null) return;   // cancelled
+
+        var problem = InvitationTexts.ValidateEmail(email);
+        if (problem is not null) { ErrorMessage = problem; return; }
+
+        try
+        {
+            var created = await api.InviteAsync(email, role, _memberId);
+            InviteCode = created.Token;
+            _inviteMessage = InvitationTexts.ShareMessage(server.Text, created.Token, created.ExpiresAt, TimeZoneInfo.Local);
+            _inviteInfo = $"Pozivnica za {email.Trim()} vrijedi do {InvitationTexts.ExpiresText(created.ExpiresAt, TimeZoneInfo.Local)}. " +
+                          "Kod se prikazuje samo sada: pošalji ga odmah osobi kojoj je namijenjen.";
+            InviteInfoText = _inviteInfo;
+            HasInvite = true;
+        }
+        catch (ApiException ex) { ErrorMessage = MemberRules.Describe(ex); }
+    }
+
+    [RelayCommand]
+    private async Task ShareInviteAsync()
+    {
+        if (_inviteMessage.Length == 0) return;
+        await Share.Default.RequestAsync(new ShareTextRequest { Title = "Pozivnica", Text = _inviteMessage });
+    }
+
+    [RelayCommand]
+    private async Task CopyInviteAsync()
+    {
+        if (_inviteMessage.Length == 0) return;
+        await Clipboard.Default.SetTextAsync(_inviteMessage);
+        InviteInfoText = _inviteInfo + " Poruka je kopirana.";
+    }
+
+    [RelayCommand]
+    private void HideInvite()
+    {
+        HasInvite = false;
+        InviteCode = "";
+        InviteInfoText = "";
+        _inviteMessage = "";
+        _inviteInfo = "";
+    }
 
     [RelayCommand]
     private Task OpenDocumentsAsync() => Shell.Current.GoToAsync($"apimemberdocuments?memberId={_memberId}");

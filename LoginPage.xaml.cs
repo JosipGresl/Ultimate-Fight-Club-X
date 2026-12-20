@@ -9,4 +9,11 @@ public partial class LoginPage : ContentPage
         InitializeComponent();
         BindingContext = viewModel;
     }
+
+    private async void OnHaveInvitation(object? sender, EventArgs e)
+    {
+        var services = Handler?.MauiContext?.Services;
+        if (services is null) return;
+        await Navigation.PushAsync(services.GetRequiredService<AcceptInvitationPage>());
+    }
 }

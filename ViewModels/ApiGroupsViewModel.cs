@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using UfcX.Client;
+using Ultimate_Fight_Club_X.Services;
 
 namespace Ultimate_Fight_Club_X.ViewModels;
 
@@ -14,14 +15,20 @@ public class GroupRowItem
 }
 
 /// <summary>The list of groups with "new sport" and "new group". Reached by an admin from the Dolasci tab.</summary>
-public partial class ApiGroupsViewModel(ApiClient api) : ObservableObject
+public partial class ApiGroupsViewModel(ApiClient api, ServerSettings server) : ObservableObject
 {
+    private string _inviteMessage = "";
+    private string _inviteInfo = "";
+
     public ObservableCollection<GroupRowItem> Groups { get; } = new();
 
     [ObservableProperty] private string errorMessage = "";
     [ObservableProperty] private bool isRefreshing;
     [ObservableProperty] private bool isEmpty;
     [ObservableProperty] private GroupRowItem? selected;
+    [ObservableProperty] private bool hasInvite;
+    [ObservableProperty] private string inviteInfoText = "";
+    [ObservableProperty] private string inviteCode = "";
 
     partial void OnSelectedChanged(GroupRowItem? value)
     {
@@ -49,6 +56,58 @@ public partial class ApiGroupsViewModel(ApiClient api) : ObservableObject
         }
         catch (ApiException ex) { ErrorMessage = ex.Message; }
         finally { IsRefreshing = false; }
+    }
+
+    // ----- inviting a new trainer (the screen is reached by an admin only) --------------------------
+
+    [RelayCommand]
+    private async Task InviteTrainerAsync()
+    {
+        ErrorMessage = "";
+        var email = await Shell.Current.DisplayPromptAsync(
+            "Pozovi trenera", "E-pošta trenera:", "Napravi pozivnicu", "Odustani", "ime@primjer.hr", 200, Keyboard.Email);
+        if (email is null) return;   // cancelled
+
+        var problem = InvitationTexts.ValidateEmail(email);
+        if (problem is not null) { ErrorMessage = problem; return; }
+
+        try
+        {
+            var created = await api.InviteTrainerAsync(email);
+            InviteCode = created.Token;
+            _inviteMessage = InvitationTexts.ShareMessage(server.Text, created.Token, created.ExpiresAt, TimeZoneInfo.Local);
+            _inviteInfo = $"Pozivnica za {email.Trim()} vrijedi do {InvitationTexts.ExpiresText(created.ExpiresAt, TimeZoneInfo.Local)}. " +
+                          "Kod se prikazuje samo sada: pošalji ga odmah osobi kojoj je namijenjen. " +
+                          "Kad se trener prijavi, dodaj ga u grupu (grupa → Dodaj trenera).";
+            InviteInfoText = _inviteInfo;
+            HasInvite = true;
+        }
+        catch (ApiException ex) { ErrorMessage = MemberRules.Describe(ex); }
+    }
+
+    [RelayCommand]
+    private async Task ShareInviteAsync()
+    {
+        if (_inviteMessage.Length == 0) return;
+        await Share.Default.RequestAsync(new ShareTextRequest { Title = "Pozivnica", Text = _inviteMessage });
+    }
+
+    [RelayCommand]
+    private async Task CopyInviteAsync()
+    {
+        if (_inviteMessage.Length == 0) return;
+        await Clipboard.Default.SetTextAsync(_inviteMessage);
+        InviteInfoText = _inviteInfo + " Poruka je kopirana.";
+    }
+
+    [RelayCommand]
+    private void HideInvite()
+    {
+        HasInvite = false;
+        InviteCode = "";
+        InviteInfoText = "";
+        _inviteMessage = "";
+        _inviteInfo = "";
     }
 
     [RelayCommand]

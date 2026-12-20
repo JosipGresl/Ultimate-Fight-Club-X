@@ -2,6 +2,7 @@ using System.Net.Mail;
 using Microsoft.EntityFrameworkCore;
 using UfcX.Api.Data;
 using UfcX.Api.Domain;
+using UfcX.Api.Members;
 using UfcX.Core.Auth;
 
 namespace UfcX.Api.Auth;
@@ -39,8 +40,9 @@ public static class InvitationEndpoints
             if (request.MemberId is not { } memberId)
                 return Results.ValidationProblem(new Dictionary<string, string[]> { ["memberId"] = ["Član je obavezan za ovu ulogu."] });
 
-            var member = await db.Members.AsNoTracking()
-                .FirstOrDefaultAsync(m => m.Id == memberId && m.ClubId == clubId);
+            // Only a member the inviter may see: a trainer cannot invite (and so link an account to) a member outside their groups.
+            var member = await MemberEndpoints.Visible(db, principal).AsNoTracking()
+                .FirstOrDefaultAsync(m => m.Id == memberId);
             if (member is null || member.LeftOn is not null)
                 return Results.NotFound();
 
