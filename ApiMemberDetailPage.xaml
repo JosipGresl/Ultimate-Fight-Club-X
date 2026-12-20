@@ -38,6 +38,20 @@
 
                 <Button Text="Dodaj u grupu" Command="{Binding AddToGroupCommand}" IsVisible="{Binding CanAddToGroup}" Margin="0,8,0,0" />
                 <Button Text="Dokumenti" Command="{Binding OpenDocumentsCommand}" Margin="0,16,0,0" />
+                <Button Text="Pozovi u aplikaciju" Command="{Binding InviteCommand}" IsVisible="{Binding CanInvite}" Margin="0,16,0,0" />
+                <Border IsVisible="{Binding HasInvite}" Padding="12" StrokeThickness="1" Margin="0,8,0,0">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="10" />
+                    </Border.StrokeShape>
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="Pozivnica" FontAttributes="Bold" />
+                        <Label Text="{Binding InviteInfoText}" />
+                        <Label Text="{Binding InviteCode}" FontAttributes="Bold" LineBreakMode="CharacterWrap" />
+                        <Button Text="Podijeli" Command="{Binding ShareInviteCommand}" Style="{StaticResource PrimaryButton}" />
+                        <Button Text="Kopiraj poruku" Command="{Binding CopyInviteCommand}" />
+                        <Button Text="Sakrij kod" Command="{Binding HideInviteCommand}" />
+                    </VerticalStackLayout>
+                </Border>
                 <Button Text="Uredi podatke" Command="{Binding EditCommand}" IsVisible="{Binding CanEdit}" Margin="0,16,0,0" />
                 <Button Text="Završi članstvo" Command="{Binding EndMembershipCommand}" IsVisible="{Binding CanEnd}"
                         Style="{StaticResource DangerOutlineButton}" />

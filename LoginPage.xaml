@@ -24,6 +24,8 @@
             <Button Text="Prijava" Command="{Binding SignInCommand}" IsEnabled="{Binding IsNotBusy}" />
             <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
 
+            <Button Text="Imam pozivnicu" Clicked="OnHaveInvitation" IsEnabled="{Binding IsNotBusy}" Margin="0,16,0,0" />
+
         </VerticalStackLayout>
     </ScrollView>
 </ContentPage>

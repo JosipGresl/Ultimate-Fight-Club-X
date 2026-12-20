@@ -58,6 +58,10 @@ public class ApiClient(HttpClient http, ITokenStore tokens, TimeProvider? time =
     public Task<T> PostAsync<T>(string path, object? body, CancellationToken ct = default) =>
         SendAsync<T>(HttpMethod.Post, path, body, true, ct);
 
+    /// <summary>For the few calls made before anyone is signed in (accepting an invitation): no token is sent.</summary>
+    public Task<T> PostAnonymousAsync<T>(string path, object? body, CancellationToken ct = default) =>
+        SendAsync<T>(HttpMethod.Post, path, body, false, ct);
+
     public Task<T> PutAsync<T>(string path, object? body, CancellationToken ct = default) =>
         SendAsync<T>(HttpMethod.Put, path, body, true, ct);
 

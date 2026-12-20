@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Ultimate_Fight_Club_X.AcceptInvitationPage"
+             Title="Imam pozivnicu">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="24" Spacing="12">
+
+            <Label Text="Upiši kod koji ti je poslao klub i odaberi lozinku." />
+
+            <Label Text="Adresa poslužitelja" />
+            <Entry Text="{Binding ServerAddress}" Keyboard="Url" Placeholder="https://moj-server.hr" />
+
+            <Label Text="Kod pozivnice" />
+            <Entry Text="{Binding Code}" Placeholder="zalijepi kod iz poruke" />
+
+            <Label Text="Ime i prezime" />
+            <Entry Text="{Binding DisplayName}" MaxLength="100" />
+
+            <Label Text="Lozinka (najmanje 10 znakova)" />
+            <Entry Text="{Binding Password}" IsPassword="True" />
+
+            <Label Text="Ponovi lozinku" />
+            <Entry Text="{Binding RepeatPassword}" IsPassword="True" ReturnCommand="{Binding AcceptCommand}" />
+
+            <Label Text="{Binding ErrorMessage}" TextColor="Red" />
+
+            <Button Text="Napravi račun" Command="{Binding AcceptCommand}" IsEnabled="{Binding IsNotBusy}"
+                    Style="{StaticResource PrimaryButton}" />
+            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
