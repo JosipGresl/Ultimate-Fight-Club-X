@@ -12,8 +12,8 @@
                 <Label Text="{Binding StatusText}" TextColor="{Binding StatusColor}" FontAttributes="Bold" />
                 <Label Text="{Binding PendingText}" IsVisible="{Binding HasPending}" />
 
-                <Label Text="{Binding ErrorMessage}" TextColor="Red" />
-                <Label Text="{Binding InfoMessage}" TextColor="Green" />
+                <Label Style="{StaticResource ErrorLabel}" Text="{Binding ErrorMessage}" />
+                <Label Style="{StaticResource SuccessLabel}" Text="{Binding InfoMessage}" />
 
                 <Button Text="Izdaj članarinu" Command="{Binding IssueCommand}" IsVisible="{Binding CanIssue}"
                         Style="{StaticResource PrimaryButton}" Margin="0,16,0,0" />

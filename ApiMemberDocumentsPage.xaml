@@ -9,13 +9,13 @@
             <VerticalStackLayout Padding="16" Spacing="8">
 
                 <Label Text="{Binding FullName}" FontSize="24" FontAttributes="Bold" />
-                <Label Text="{Binding ErrorMessage}" TextColor="Red" />
-                <Label Text="{Binding InfoMessage}" TextColor="Green" />
+                <Label Style="{StaticResource ErrorLabel}" Text="{Binding ErrorMessage}" />
+                <Label Style="{StaticResource SuccessLabel}" Text="{Binding InfoMessage}" />
                 <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
 
-                <Label Text="Liječnički pregled" FontAttributes="Bold" Margin="0,16,0,0" />
+                <Label Text="Liječnički pregled" Style="{StaticResource SectionTitle}" />
                 <Label Text="{Binding MedicalText}" TextColor="{Binding MedicalColor}" FontAttributes="Bold" />
-                <Label Text="Datum pregleda" TextColor="Gray" />
+                <Label Style="{StaticResource MutedLabel}" Text="Datum pregleda" />
                 <DatePicker Date="{Binding PerformedOn}" MaximumDate="{Binding Today}" Format="dd.MM.yyyy." />
                 <Button Text="Fotografiraj sken" Command="{Binding MedicalFromCameraCommand}"
                         IsEnabled="{Binding IsNotBusy}" Style="{StaticResource PrimaryButton}" />
@@ -23,30 +23,27 @@
 
                 <Label Text="Suglasnost" FontAttributes="Bold" Margin="0,24,0,0" />
                 <Label Text="{Binding ConsentText}" TextColor="{Binding ConsentColor}" FontAttributes="Bold" />
-                <Label Text="Datum potpisa" TextColor="Gray" />
+                <Label Style="{StaticResource MutedLabel}" Text="Datum potpisa" />
                 <DatePicker Date="{Binding SignedOn}" MaximumDate="{Binding Today}" Format="dd.MM.yyyy." />
                 <Entry Text="{Binding SignedByName}" Placeholder="Ime osobe koja je potpisala"
                        IsVisible="{Binding NeedsSignerName}" MaxLength="200" />
                 <Button Text="Fotografiraj sken" Command="{Binding ConsentFromCameraCommand}"
                         IsEnabled="{Binding IsNotBusy}" Style="{StaticResource PrimaryButton}" />
                 <Button Text="Odaberi datoteku" Command="{Binding ConsentFromFileCommand}" IsEnabled="{Binding IsNotBusy}" />
-                <Button Text="Povuci suglasnost" Command="{Binding RevokeConsentCommand}" IsEnabled="{Binding IsNotBusy}"
+                <Button Style="{StaticResource DangerOutlineButton}" Text="Povuci suglasnost" Command="{Binding RevokeConsentCommand}" IsEnabled="{Binding IsNotBusy}"
                         IsVisible="{Binding CanRevokeConsent}" />
 
                 <Label Text="Učitani dokumenti" FontAttributes="Bold" Margin="0,24,0,0" IsVisible="{Binding CanOpenScans}" />
-                <Label Text="Još nema učitanih dokumenata." TextColor="Gray" IsVisible="{Binding NoDocuments}" />
+                <Label Style="{StaticResource MutedLabel}" Text="Još nema učitanih dokumenata." IsVisible="{Binding NoDocuments}" />
                 <VerticalStackLayout BindableLayout.ItemsSource="{Binding Documents}" Spacing="8">
                     <BindableLayout.ItemTemplate>
                         <DataTemplate>
-                            <Border Padding="12" StrokeThickness="1">
-                                <Border.StrokeShape>
-                                    <RoundRectangle CornerRadius="10" />
-                                </Border.StrokeShape>
+                            <Border StrokeShape="RoundRectangle 14" Padding="12" StrokeThickness="1">
                                 <VerticalStackLayout Spacing="4">
                                     <Label Text="{Binding Line}" />
                                     <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
                                         <Button Grid.Column="0" Text="Otvori" Clicked="OnOpen" />
-                                        <Button Grid.Column="1" Text="Obriši" Clicked="OnDelete" />
+                                        <Button Style="{StaticResource DangerOutlineButton}" Grid.Column="1" Text="Obriši" Clicked="OnDelete" />
                                     </Grid>
                                 </VerticalStackLayout>
                             </Border>
@@ -54,8 +51,7 @@
                     </BindableLayout.ItemTemplate>
                 </VerticalStackLayout>
 
-                <Label Text="Skenove može otvoriti samo administrator. Ovdje vidiš je li sve u redu."
-                       TextColor="Gray" Margin="0,24,0,0" IsVisible="{Binding CannotOpenScans}" />
+                <Label Style="{StaticResource MutedLabel}" Text="Skenove može otvoriti samo administrator. Ovdje vidiš je li sve u redu." Margin="0,24,0,0" IsVisible="{Binding CannotOpenScans}" />
 
             </VerticalStackLayout>
         </ScrollView>

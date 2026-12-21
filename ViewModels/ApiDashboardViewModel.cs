@@ -2,7 +2,6 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using UfcX.Client;
-using Ultimate_Fight_Club_X.Services;
 
 namespace Ultimate_Fight_Club_X.ViewModels;
 
@@ -15,14 +14,14 @@ public class InactiveRowItem
 }
 
 /// <summary>The "Pregled" tab: the figures of the club from one API call. A trainer gets no revenue.</summary>
-public partial class ApiDashboardViewModel(ApiClient api, AppNavigator navigator, UserContext user) : ObservableObject
+public partial class ApiDashboardViewModel(ApiClient api) : ObservableObject
 {
     public ObservableCollection<BarInfo> RevenueBars { get; } = new();
     public ObservableCollection<BarInfo> GroupBars { get; } = new();
     public ObservableCollection<InactiveRowItem> InactiveMembers { get; } = new();
 
-    /// <summary>Only an admin changes the club settings; the server refuses everyone else anyway.</summary>
-    public bool IsAdmin => user.IsAdmin;
+    /// <summary>"Pregled kluba · 21.12.2026."</summary>
+    public string TodayText => $"Pregled kluba · {ProfileTexts.Date(DateOnly.FromDateTime(DateTime.Today))}";
 
     [ObservableProperty] private string activeMembersText = "0";
     [ObservableProperty] private string newThisMonthText = "0";
@@ -31,46 +30,7 @@ public partial class ApiDashboardViewModel(ApiClient api, AppNavigator navigator
     [ObservableProperty] private bool showRevenue;
     [ObservableProperty] private bool hasInactive;
     [ObservableProperty] private string errorMessage = "";
-    [ObservableProperty] private string infoMessage = "";
-    [ObservableProperty] private bool isRunningReminders;
     [ObservableProperty] private bool isRefreshing;
-
-    [RelayCommand]
-    private Task OpenSettingsAsync() => Shell.Current.GoToAsync("apiclubsettings");
-
-    [RelayCommand]
-    private Task OpenAccountsAsync() => Shell.Current.GoToAsync("apiaccounts");
-
-    [RelayCommand]
-    private Task OpenInvitationsAsync() => Shell.Current.GoToAsync("apiinvitations");
-
-    [RelayCommand]
-    private Task OpenChangePasswordAsync() => Shell.Current.GoToAsync("apichangepassword");
-
-    [RelayCommand]
-    private Task OpenAuditLogAsync() => Shell.Current.GoToAsync("apiauditlog");
-
-    [RelayCommand]
-    private Task OpenCompetitionsAsync() => Shell.Current.GoToAsync("apicompetitions");
-
-    [RelayCommand]
-    private Task OpenNotificationsAsync() => Shell.Current.GoToAsync("apinotifications");
-
-    /// <summary>Writes the reminders now instead of waiting for the hourly run. Running it again changes nothing.</summary>
-    [RelayCommand]
-    private async Task RunRemindersAsync()
-    {
-        if (IsRunningReminders) return;
-        ErrorMessage = "";
-        InfoMessage = "";
-        IsRunningReminders = true;
-        try { InfoMessage = RecordTexts.ReminderResult(await api.RunRemindersAsync()); }
-        catch (ApiException ex) { ErrorMessage = ex.Message; }
-        finally { IsRunningReminders = false; }
-    }
-
-    [RelayCommand]
-    private Task SignOutAsync() => navigator.SignOutAsync();
 
     [RelayCommand]
     private Task OpenMemberAsync(InactiveRowItem? item) =>

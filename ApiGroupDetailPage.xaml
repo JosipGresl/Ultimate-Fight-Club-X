@@ -9,38 +9,38 @@
             <VerticalStackLayout Padding="16" Spacing="8">
 
                 <Label Text="{Binding GroupName}" FontSize="24" FontAttributes="Bold" />
-                <Label Text="{Binding SportName}" TextColor="Gray" />
+                <Label Style="{StaticResource MutedLabel}" Text="{Binding SportName}" />
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
                     <Button Grid.Column="0" Text="Preimenuj" Command="{Binding RenameGroupCommand}" />
                     <Button Grid.Column="1" Text="{Binding ToggleActiveText}" Command="{Binding ToggleActiveCommand}" />
                 </Grid>
-                <Label Text="{Binding ErrorMessage}" TextColor="Red" />
+                <Label Style="{StaticResource ErrorLabel}" Text="{Binding ErrorMessage}" />
 
-                <Label Text="Treneri" FontAttributes="Bold" Margin="0,16,0,0" />
-                <Label Text="Grupa nema trenera, pa je ne može voditi nitko osim admina." TextColor="Gray" IsVisible="{Binding NoTrainers}" />
+                <Label Text="Treneri" Style="{StaticResource SectionTitle}" />
+                <Label Style="{StaticResource MutedLabel}" Text="Grupa nema trenera, pa je ne može voditi nitko osim admina." IsVisible="{Binding NoTrainers}" />
                 <VerticalStackLayout BindableLayout.ItemsSource="{Binding Trainers}" Spacing="8">
                     <BindableLayout.ItemTemplate>
                         <DataTemplate>
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                                 <Label Grid.Column="0" Text="{Binding Text}" VerticalOptions="Center" />
-                                <Button Grid.Column="1" Text="Makni" Clicked="OnRemoveTrainer" />
+                                <Button Style="{StaticResource DangerOutlineButton}" Grid.Column="1" Text="Makni" Clicked="OnRemoveTrainer" />
                             </Grid>
                         </DataTemplate>
                     </BindableLayout.ItemTemplate>
                 </VerticalStackLayout>
                 <Button Text="Dodaj trenera" Command="{Binding AddTrainerCommand}" />
 
-                <Label Text="Članovi" FontAttributes="Bold" Margin="0,16,0,0" />
-                <Label Text="U grupi trenutno nema članova." TextColor="Gray" IsVisible="{Binding NoMembers}" />
+                <Label Text="Članovi" Style="{StaticResource SectionTitle}" />
+                <Label Style="{StaticResource MutedLabel}" Text="U grupi trenutno nema članova." IsVisible="{Binding NoMembers}" />
                 <VerticalStackLayout BindableLayout.ItemsSource="{Binding Members}" Spacing="8">
                     <BindableLayout.ItemTemplate>
                         <DataTemplate>
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                                 <VerticalStackLayout Grid.Column="0">
                                     <Label Text="{Binding Name}" FontSize="16" />
-                                    <Label Text="{Binding Detail}" TextColor="Gray" />
+                                    <Label Style="{StaticResource MutedLabel}" Text="{Binding Detail}" />
                                 </VerticalStackLayout>
-                                <Button Grid.Column="1" Text="Makni" Clicked="OnRemoveMember" />
+                                <Button Style="{StaticResource DangerOutlineButton}" Grid.Column="1" Text="Makni" Clicked="OnRemoveMember" />
                             </Grid>
                         </DataTemplate>
                     </BindableLayout.ItemTemplate>

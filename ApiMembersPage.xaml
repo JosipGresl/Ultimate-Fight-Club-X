@@ -14,20 +14,19 @@
         <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto">
             <Switch Grid.Column="0" IsToggled="{Binding ShowFormer}" />
             <Label Grid.Column="1" Text="Prikaži i bivše članove" VerticalOptions="Center" />
-            <Label Grid.Column="2" Text="{Binding CountText}" TextColor="Gray" VerticalOptions="Center" />
+            <Label Style="{StaticResource MutedLabel}" Grid.Column="2" Text="{Binding CountText}" VerticalOptions="Center" />
         </Grid>
 
-        <Label Grid.Row="3" Text="{Binding ErrorMessage}" TextColor="Red" />
+        <Label Style="{StaticResource ErrorLabel}" Grid.Row="3" Text="{Binding ErrorMessage}" />
 
-        <Label Grid.Row="4" Text="Nema članova koji odgovaraju pretrazi."
-               TextColor="Gray" HorizontalOptions="Center" Margin="0,24,0,0"
+        <Label Style="{StaticResource MutedLabel}" Grid.Row="4" Text="Nema članova koji odgovaraju pretrazi." HorizontalOptions="Center" Margin="0,24,0,0"
                IsVisible="{Binding IsEmpty}" />
 
         <RefreshView Grid.Row="4" IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
             <CollectionView ItemsSource="{Binding Members}" SelectionMode="Single" SelectedItem="{Binding Selected}">
                 <CollectionView.ItemTemplate>
                     <DataTemplate>
-                        <VerticalStackLayout Padding="0,8">
+                        <Border StrokeShape="RoundRectangle 14" Margin="0,0,0,8" Padding="14,10"><VerticalStackLayout Spacing="2">
                             <Label Text="{Binding FullName}" FontSize="18">
                                 <Label.Triggers>
                                     <DataTrigger TargetType="Label" Binding="{Binding IsFormer}" Value="True">
@@ -35,8 +34,8 @@
                                     </DataTrigger>
                                 </Label.Triggers>
                             </Label>
-                            <Label Text="{Binding Subtitle}" TextColor="Gray" />
-                        </VerticalStackLayout>
+                            <Label Style="{StaticResource MutedLabel}" Text="{Binding Subtitle}" />
+                        </VerticalStackLayout></Border>
                     </DataTemplate>
                 </CollectionView.ItemTemplate>
             </CollectionView>

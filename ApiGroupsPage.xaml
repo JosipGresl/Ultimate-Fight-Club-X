@@ -17,10 +17,7 @@
             <Button Grid.Column="1" Text="Sportovi" Command="{Binding ManageSportsCommand}" />
         </Grid>
 
-        <Border Grid.Row="2" IsVisible="{Binding HasInvite}" Padding="12" StrokeThickness="1">
-            <Border.StrokeShape>
-                <RoundRectangle CornerRadius="10" />
-            </Border.StrokeShape>
+        <Border StrokeShape="RoundRectangle 14" Grid.Row="2" IsVisible="{Binding HasInvite}" Padding="12" StrokeThickness="1">
             <VerticalStackLayout Spacing="8">
                 <Label Text="Pozivnica za trenera" FontAttributes="Bold" />
                 <Label Text="{Binding InviteInfoText}" />
@@ -31,16 +28,16 @@
             </VerticalStackLayout>
         </Border>
 
-        <Label Grid.Row="3" Text="{Binding ErrorMessage}" TextColor="Red" />
+        <Label Style="{StaticResource ErrorLabel}" Grid.Row="3" Text="{Binding ErrorMessage}" />
 
-        <Label Grid.Row="4" Text="Još nema grupa." TextColor="Gray" HorizontalOptions="Center"
+        <Label Style="{StaticResource MutedLabel}" Grid.Row="4" Text="Još nema grupa." HorizontalOptions="Center"
                Margin="0,24,0,0" IsVisible="{Binding IsEmpty}" />
 
         <RefreshView Grid.Row="4" IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
             <CollectionView ItemsSource="{Binding Groups}" SelectionMode="Single" SelectedItem="{Binding Selected}">
                 <CollectionView.ItemTemplate>
                     <DataTemplate>
-                        <VerticalStackLayout Padding="0,8">
+                        <Border StrokeShape="RoundRectangle 14" Margin="0,0,0,8" Padding="14,10"><VerticalStackLayout Spacing="2">
                             <Label Text="{Binding Name}" FontSize="18">
                                 <Label.Triggers>
                                     <DataTrigger TargetType="Label" Binding="{Binding IsInactive}" Value="True">
@@ -48,8 +45,8 @@
                                     </DataTrigger>
                                 </Label.Triggers>
                             </Label>
-                            <Label Text="{Binding Subtitle}" TextColor="Gray" />
-                        </VerticalStackLayout>
+                            <Label Style="{StaticResource MutedLabel}" Text="{Binding Subtitle}" />
+                        </VerticalStackLayout></Border>
                     </DataTemplate>
                 </CollectionView.ItemTemplate>
             </CollectionView>

@@ -15,8 +15,7 @@
 
             <Label Text="Sport" />
             <Picker ItemsSource="{Binding Sports}" ItemDisplayBinding="{Binding Name}" SelectedItem="{Binding SelectedSport}" Title="Sport" />
-            <Label Text="Kad se natjecanje objavi, obavijest dobivaju samo članovi odabranog sporta (ili svi, ako sport nije odabran)."
-                   TextColor="Gray" />
+            <Label Style="{StaticResource MutedLabel}" Text="Kad se natjecanje objavi, obavijest dobivaju samo članovi odabranog sporta (ili svi, ako sport nije odabran)." />
 
             <Label Text="Počinje" />
             <DatePicker Date="{Binding StartsOn}" />
@@ -35,13 +34,12 @@
 
             <Label Text="Poveznica na stranicu natjecanja (Smoothcomp)" />
             <Entry Text="{Binding ExternalUrl}" Keyboard="Url" MaxLength="500" Placeholder="https://smoothcomp.com/..." />
-            <Label Text="Prijava se obavlja na toj stranici; ovdje klub vodi samo popis svojih članova i rezultate."
-                   TextColor="Gray" />
+            <Label Style="{StaticResource MutedLabel}" Text="Prijava se obavlja na toj stranici; ovdje klub vodi samo popis svojih članova i rezultate." />
 
             <Label Text="Opis" />
             <Editor Text="{Binding Description}" MaxLength="2000" HeightRequest="120" />
 
-            <Label Text="{Binding ErrorMessage}" TextColor="Red" />
+            <Label Style="{StaticResource ErrorLabel}" Text="{Binding ErrorMessage}" />
             <Button Text="Spremi" Command="{Binding SaveCommand}" IsEnabled="{Binding IsNotBusy}"
                     Style="{StaticResource PrimaryButton}" />
 

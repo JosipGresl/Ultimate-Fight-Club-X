@@ -15,17 +15,20 @@
     Shell.TabBarUnselectedColor="{AppThemeBinding Light={StaticResource MutedLight}, Dark={StaticResource MutedDark}}">
 
     <TabBar>
-        <ShellContent Title="Članovi"
+        <ShellContent Title="Članovi" Icon="tab_members.png"
                       ContentTemplate="{DataTemplate local:ApiMembersPage}"
                       Route="MembersPage" />
-        <ShellContent Title="Dolasci"
+        <ShellContent Title="Dolasci" Icon="tab_attendance.png"
                       ContentTemplate="{DataTemplate local:ApiAttendancePage}"
                       Route="AttendancePage" />
-        <ShellContent Title="Članarine"
-              ContentTemplate="{DataTemplate local:ApiFeesPage}"
-              Route="FeesPage" />
-        <ShellContent Title="Pregled"
-              ContentTemplate="{DataTemplate local:ApiDashboardPage}"
-              Route="DashboardPage" />
+        <ShellContent Title="Članarine" Icon="tab_fees.png"
+                      ContentTemplate="{DataTemplate local:ApiFeesPage}"
+                      Route="FeesPage" />
+        <ShellContent Title="Pregled" Icon="tab_overview.png"
+                      ContentTemplate="{DataTemplate local:ApiDashboardPage}"
+                      Route="DashboardPage" />
+        <ShellContent Title="Više" Icon="tab_more.png"
+                      ContentTemplate="{DataTemplate local:ApiMenuPage}"
+                      Route="MenuPage" />
     </TabBar>
 </Shell>

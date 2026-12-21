@@ -47,12 +47,23 @@
     <Color x:Key="BrandSoftLight">#FBE9EA</Color>
     <Color x:Key="BrandSoftDark">#3A1618</Color>
 
-    <Color x:Key="PageLight">#F5F5F6</Color>
-    <Color x:Key="PageDark">#0E0E10</Color>
+    <Color x:Key="PageLight">#F7F3EF</Color>
+    <Color x:Key="PageDark">#121110</Color>
     <Color x:Key="CardLight">#FFFFFF</Color>
-    <Color x:Key="CardDark">#1A1A1D</Color>
-    <Color x:Key="CardStrokeLight">#E4E4E7</Color>
-    <Color x:Key="CardStrokeDark">#2A2A2E</Color>
-    <Color x:Key="MutedLight">#666670</Color>
-    <Color x:Key="MutedDark">#A3A3AB</Color>
+    <Color x:Key="CardDark">#1C1A19</Color>
+    <Color x:Key="CardStrokeLight">#E8DFD7</Color>
+    <Color x:Key="CardStrokeDark">#2B2826</Color>
+    <Color x:Key="MutedLight">#6F6862</Color>
+    <Color x:Key="MutedDark">#A8A19B</Color>
+
+    <!-- Text, status colours and the dark header: the one place the whole app takes them from -->
+    <Color x:Key="TextLight">#1F1B18</Color>
+    <Color x:Key="TextDark">#F6F2EE</Color>
+    <Color x:Key="Success">#2E7D32</Color>
+    <Color x:Key="SuccessDark">#66BB6A</Color>
+    <Color x:Key="Warning">#E65100</Color>
+    <Color x:Key="WarningDark">#FFA726</Color>
+    <Color x:Key="Danger">#C62828</Color>
+    <Color x:Key="DangerDark">#EF5350</Color>
+    <Color x:Key="HeaderDark">#0E0E10</Color>
 </ResourceDictionary>

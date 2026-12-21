@@ -6,19 +6,19 @@
 
     <Grid RowDefinitions="Auto,*,Auto" Margin="16" RowSpacing="8">
 
-        <Label Grid.Row="0" Text="{Binding ErrorMessage}" TextColor="Red" />
+        <Label Style="{StaticResource ErrorLabel}" Grid.Row="0" Text="{Binding ErrorMessage}" />
 
-        <Label Grid.Row="1" Text="Dnevnik je prazan." TextColor="Gray" HorizontalOptions="Center"
+        <Label Style="{StaticResource MutedLabel}" Grid.Row="1" Text="Dnevnik je prazan." HorizontalOptions="Center"
                Margin="0,24,0,0" IsVisible="{Binding IsEmpty}" />
 
         <RefreshView Grid.Row="1" IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
             <CollectionView ItemsSource="{Binding Items}">
                 <CollectionView.ItemTemplate>
                     <DataTemplate>
-                        <VerticalStackLayout Padding="0,8">
+                        <Border StrokeShape="RoundRectangle 14" Margin="0,0,0,8" Padding="14,10"><VerticalStackLayout Spacing="2">
                             <Label Text="{Binding Title}" FontSize="16" FontAttributes="Bold" />
-                            <Label Text="{Binding Line}" TextColor="Gray" />
-                        </VerticalStackLayout>
+                            <Label Style="{StaticResource MutedLabel}" Text="{Binding Line}" />
+                        </VerticalStackLayout></Border>
                     </DataTemplate>
                 </CollectionView.ItemTemplate>
             </CollectionView>
