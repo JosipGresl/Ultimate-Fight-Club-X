@@ -8,24 +8,21 @@
         <ScrollView>
             <VerticalStackLayout Padding="16" Spacing="12">
 
-                <Label Text="{Binding ErrorMessage}" TextColor="Red" />
+                <Label Style="{StaticResource ErrorLabel}" Text="{Binding ErrorMessage}" />
 
                 <Label Text="Nadolazeća natjecanja" Style="{StaticResource SubHeadline}" />
 
                 <VerticalStackLayout BindableLayout.ItemsSource="{Binding Upcoming}" Spacing="12">
                     <BindableLayout.EmptyView>
-                        <Label Text="Trenutno nema objavljenih natjecanja." TextColor="Gray" />
+                        <Label Style="{StaticResource MutedLabel}" Text="Trenutno nema objavljenih natjecanja." />
                     </BindableLayout.EmptyView>
                     <BindableLayout.ItemTemplate>
                         <DataTemplate>
-                            <Border Padding="12" StrokeThickness="1">
-                                <Border.StrokeShape>
-                                    <RoundRectangle CornerRadius="10" />
-                                </Border.StrokeShape>
+                            <Border StrokeShape="RoundRectangle 14" Padding="12" StrokeThickness="1">
                                 <VerticalStackLayout Spacing="4">
                                     <Label Text="{Binding Name}" FontSize="18" FontAttributes="Bold" />
                                     <Label Text="{Binding WhenText}" />
-                                    <Label Text="{Binding Location}" TextColor="Gray" />
+                                    <Label Style="{StaticResource MutedLabel}" Text="{Binding Location}" />
                                     <Label Text="{Binding PhaseText}" FontAttributes="Bold" />
                                     <Label Text="{Binding Description}" />
                                     <Button Text="Otvori stranicu natjecanja" IsVisible="{Binding HasLink}" Clicked="OnOpenLink" />
@@ -39,17 +36,14 @@
 
                 <VerticalStackLayout BindableLayout.ItemsSource="{Binding History}" Spacing="12">
                     <BindableLayout.EmptyView>
-                        <Label Text="Još nema zabilježenih nastupa." TextColor="Gray" />
+                        <Label Style="{StaticResource MutedLabel}" Text="Još nema zabilježenih nastupa." />
                     </BindableLayout.EmptyView>
                     <BindableLayout.ItemTemplate>
                         <DataTemplate>
-                            <Border Padding="12" StrokeThickness="1">
-                                <Border.StrokeShape>
-                                    <RoundRectangle CornerRadius="10" />
-                                </Border.StrokeShape>
+                            <Border StrokeShape="RoundRectangle 14" Padding="12" StrokeThickness="1">
                                 <VerticalStackLayout Spacing="4">
                                     <Label Text="{Binding Title}" FontSize="16" FontAttributes="Bold" />
-                                    <Label Text="{Binding WhenText}" TextColor="Gray" />
+                                    <Label Style="{StaticResource MutedLabel}" Text="{Binding WhenText}" />
                                     <Label Text="{Binding StatusText}" />
                                     <Label Text="{Binding ResultText}" />
                                 </VerticalStackLayout>

@@ -7,7 +7,12 @@
     <ScrollView>
         <VerticalStackLayout Padding="24" Spacing="12">
 
-            <Label Text="Upiši kod koji ti je poslao klub i odaberi lozinku." />
+            <Border StrokeShape="RoundRectangle 22" StrokeThickness="0" Padding="0" BackgroundColor="Black"
+                    HeightRequest="80" WidthRequest="80" HorizontalOptions="Center">
+                <Image Source="club_logo.jpg" Aspect="AspectFill" SemanticProperties.Description="Logo kluba Ultimate Fight Club X" />
+            </Border>
+
+            <Label Text="Upiši kod koji ti je poslao klub i odaberi lozinku." Style="{StaticResource MutedLabel}" HorizontalTextAlignment="Center" />
 
             <Label Text="Adresa poslužitelja" />
             <Entry Text="{Binding ServerAddress}" Keyboard="Url" Placeholder="https://moj-server.hr" />
@@ -24,7 +29,7 @@
             <Label Text="Ponovi lozinku" />
             <Entry Text="{Binding RepeatPassword}" IsPassword="True" ReturnCommand="{Binding AcceptCommand}" />
 
-            <Label Text="{Binding ErrorMessage}" TextColor="Red" />
+            <Label Style="{StaticResource ErrorLabel}" Text="{Binding ErrorMessage}" />
 
             <Button Text="Napravi račun" Command="{Binding AcceptCommand}" IsEnabled="{Binding IsNotBusy}"
                     Style="{StaticResource PrimaryButton}" />

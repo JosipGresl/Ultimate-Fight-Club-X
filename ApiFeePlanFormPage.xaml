@@ -11,8 +11,7 @@
             <Entry Text="{Binding Name}" MaxLength="120" Placeholder="npr. Jedan sport" />
 
             <Label Text="Za koliko sportova vrijedi" FontAttributes="Bold" />
-            <Label Text="Cijena ovisi o broju različitih sportova koje član trenira. Dvije grupe istog sporta broje se kao jedan sport."
-                   TextColor="Gray" />
+            <Label Style="{StaticResource MutedLabel}" Text="Cijena ovisi o broju različitih sportova koje član trenira. Dvije grupe istog sporta broje se kao jedan sport." />
 
             <Label Text="Najmanje sportova" />
             <Entry Text="{Binding MinSports}" Keyboard="Numeric" MaxLength="3" />
@@ -35,10 +34,9 @@
             </HorizontalStackLayout>
             <DatePicker Date="{Binding ValidUntil}" IsVisible="{Binding HasEnd}" />
 
-            <Label Text="Promjena cijene ne mijenja već izdane članarine: one zadržavaju cijenu s kojom su izdane."
-                   TextColor="Gray" />
+            <Label Style="{StaticResource MutedLabel}" Text="Promjena cijene ne mijenja već izdane članarine: one zadržavaju cijenu s kojom su izdane." />
 
-            <Label Text="{Binding ErrorMessage}" TextColor="Red" />
+            <Label Style="{StaticResource ErrorLabel}" Text="{Binding ErrorMessage}" />
             <Button Text="Spremi" Command="{Binding SaveCommand}" IsEnabled="{Binding IsNotBusy}"
                     Style="{StaticResource PrimaryButton}" />
 

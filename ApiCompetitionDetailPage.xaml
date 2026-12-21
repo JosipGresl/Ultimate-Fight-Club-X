@@ -11,8 +11,8 @@
                 <Label Text="{Binding Name}" FontSize="24" FontAttributes="Bold" />
                 <Label Text="{Binding Subtitle}" />
                 <Label Text="{Binding PhaseText}" FontAttributes="Bold" />
-                <Label Text="{Binding DeadlineText}" TextColor="Gray" />
-                <Label Text="{Binding PublishText}" TextColor="#EF6C00" />
+                <Label Style="{StaticResource MutedLabel}" Text="{Binding DeadlineText}" />
+                <Label Style="{StaticResource WarningLabel}" Text="{Binding PublishText}" />
                 <Label Text="{Binding Description}" />
 
                 <Button Text="Otvori stranicu natjecanja" IsVisible="{Binding HasLink}" Clicked="OnOpenLink" />
@@ -23,11 +23,11 @@
                             Style="{StaticResource PrimaryButton}" />
                 </Grid>
 
-                <Label Text="{Binding ErrorMessage}" TextColor="Red" />
-                <Label Text="{Binding InfoMessage}" TextColor="#2E7D32" />
+                <Label Style="{StaticResource ErrorLabel}" Text="{Binding ErrorMessage}" />
+                <Label Style="{StaticResource SuccessLabel}" Text="{Binding InfoMessage}" />
 
-                <Label Text="Članovi kluba na natjecanju" FontAttributes="Bold" Margin="0,16,0,0" />
-                <Label Text="Nitko još nije na popisu. Dodaj članove koji se prijavljuju na Smoothcompu." TextColor="Gray"
+                <Label Text="Članovi kluba na natjecanju" Style="{StaticResource SectionTitle}" />
+                <Label Style="{StaticResource MutedLabel}" Text="Nitko još nije na popisu. Dodaj članove koji se prijavljuju na Smoothcompu."
                        IsVisible="{Binding NoEntries}" />
                 <VerticalStackLayout BindableLayout.ItemsSource="{Binding Entries}" Spacing="4">
                     <BindableLayout.ItemTemplate>
@@ -37,12 +37,12 @@
                                     <TapGestureRecognizer Tapped="OnEntryTapped" />
                                 </VerticalStackLayout.GestureRecognizers>
                                 <Label Text="{Binding Name}" FontSize="16" />
-                                <Label Text="{Binding Line}" TextColor="Gray" />
+                                <Label Style="{StaticResource MutedLabel}" Text="{Binding Line}" />
                             </VerticalStackLayout>
                         </DataTemplate>
                     </BindableLayout.ItemTemplate>
                 </VerticalStackLayout>
-                <Label Text="Dodirni člana za status i rezultat." TextColor="Gray" FontSize="12"
+                <Label Style="{StaticResource MutedLabel}" Text="Dodirni člana za status i rezultat." FontSize="12"
                        IsVisible="{Binding HasEntries}" />
                 <Button Text="Dodaj člana" Command="{Binding AddMemberCommand}" />
 

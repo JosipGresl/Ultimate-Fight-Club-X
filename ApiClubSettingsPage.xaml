@@ -9,23 +9,23 @@
 
             <Label Text="Vremenska zona" />
             <Entry Text="{Binding Timezone}" MaxLength="64" Placeholder="Europe/Zagreb" />
-            <Label Text="Po njoj se određuje što je &quot;danas&quot; u klubu (članarine, dolasci, podsjetnici)." TextColor="Gray" />
+            <Label Style="{StaticResource MutedLabel}" Text="Po njoj se određuje što je &quot;danas&quot; u klubu (članarine, dolasci, podsjetnici)." />
 
             <Label Text="Valjanost liječničkog pregleda (mjeseci)" />
             <Entry Text="{Binding MedicalMonths}" Keyboard="Numeric" MaxLength="3" />
-            <Label Text="Vrijedi za nove preglede; već unesene preglede ne mijenja." TextColor="Gray" />
+            <Label Style="{StaticResource MutedLabel}" Text="Vrijedi za nove preglede; već unesene preglede ne mijenja." />
 
             <Label Text="Podsjetnici za članarinu (dana prije isteka)" />
             <Entry Text="{Binding MembershipDays}" Placeholder="7, 1" />
 
             <Label Text="Podsjetnici za liječnički pregled (dana prije isteka)" />
             <Entry Text="{Binding MedicalDays}" Placeholder="30, 7" />
-            <Label Text="Upiši brojeve odvojene zarezom (najviše 10, od 0 do 365)." TextColor="Gray" />
+            <Label Style="{StaticResource MutedLabel}" Text="Upiši brojeve odvojene zarezom (najviše 10, od 0 do 365)." />
 
-            <Label Text="{Binding CurrencyText}" TextColor="Gray" />
+            <Label Style="{StaticResource MutedLabel}" Text="{Binding CurrencyText}" />
 
-            <Label Text="{Binding ErrorMessage}" TextColor="Red" />
-            <Label Text="{Binding SavedMessage}" TextColor="#2E7D32" />
+            <Label Style="{StaticResource ErrorLabel}" Text="{Binding ErrorMessage}" />
+            <Label Style="{StaticResource SuccessLabel}" Text="{Binding SavedMessage}" />
             <Button Text="Spremi" Command="{Binding SaveCommand}" IsEnabled="{Binding IsNotBusy}"
                     Style="{StaticResource PrimaryButton}" />
 

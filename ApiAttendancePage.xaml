@@ -10,15 +10,15 @@
             <Picker Title="Odaberi grupu" ItemsSource="{Binding Groups}"
                     ItemDisplayBinding="{Binding Name}" SelectedItem="{Binding SelectedGroup}" />
 
-            <Label Text="Nema grupa koje možeš voditi." TextColor="Gray" IsVisible="{Binding HasNoGroups}" />
+            <Label Style="{StaticResource MutedLabel}" Text="Nema grupa koje možeš voditi." IsVisible="{Binding HasNoGroups}" />
 
             <Picker Title="Odaberi trening" ItemsSource="{Binding Sessions}"
                     SelectedItem="{Binding SelectedSession}" />
 
-            <Button Text="Novi trening" Command="{Binding ToggleCreateCommand}" />
+            <Button Style="{StaticResource PrimaryButton}" Text="Novi trening" Command="{Binding ToggleCreateCommand}" />
             <Grid ColumnDefinitions="*,*" ColumnSpacing="8" IsVisible="{Binding HasSession}">
                 <Button Grid.Column="0" Text="Uredi trening" Command="{Binding EditSessionCommand}" />
-                <Button Grid.Column="1" Text="Otkaži trening" Command="{Binding CancelSessionCommand}" />
+                <Button Style="{StaticResource DangerOutlineButton}" Grid.Column="1" Text="Otkaži trening" Command="{Binding CancelSessionCommand}" />
             </Grid>
             <Button Text="Upravljanje grupama" Command="{Binding ManageGroupsCommand}" IsVisible="{Binding CanManageGroups}" />
 
@@ -30,9 +30,9 @@
                         Style="{StaticResource PrimaryButton}" />
             </VerticalStackLayout>
 
-            <Label Text="{Binding ErrorMessage}" TextColor="Red" />
-            <Label Text="{Binding StatusMessage}" TextColor="Green" />
-            <Label Text="{Binding SummaryText}" TextColor="Gray" />
+            <Label Style="{StaticResource ErrorLabel}" Text="{Binding ErrorMessage}" />
+            <Label Style="{StaticResource SuccessLabel}" Text="{Binding StatusMessage}" />
+            <Label Style="{StaticResource MutedLabel}" Text="{Binding SummaryText}" />
             <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
         </VerticalStackLayout>
 

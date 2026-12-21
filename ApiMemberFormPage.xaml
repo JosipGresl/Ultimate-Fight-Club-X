@@ -22,10 +22,9 @@
             <Label Text="Kategorija članstva" />
             <Picker ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}" />
 
-            <Label Text="Maloljetni član: suglasnost zakonskog zastupnika dodaje se među dokumente člana."
-                   TextColor="Gray" IsVisible="{Binding IsMinor}" />
+            <Label Style="{StaticResource MutedLabel}" Text="Maloljetni član: suglasnost zakonskog zastupnika dodaje se među dokumente člana." IsVisible="{Binding IsMinor}" />
 
-            <Label Text="{Binding ErrorMessage}" TextColor="Red" />
+            <Label Style="{StaticResource ErrorLabel}" Text="{Binding ErrorMessage}" />
             <Button Text="Spremi" Command="{Binding SaveCommand}" IsEnabled="{Binding IsNotBusy}" />
 
         </VerticalStackLayout>

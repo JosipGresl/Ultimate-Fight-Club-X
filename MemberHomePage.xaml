@@ -8,21 +8,24 @@
         <ScrollView>
             <VerticalStackLayout Padding="16" Spacing="12">
 
-                <Label Text="{Binding Greeting}" Style="{StaticResource Headline}" />
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                    <Border Grid.Column="0" StrokeShape="RoundRectangle 14" StrokeThickness="0" Padding="0" BackgroundColor="Black"
+                            HeightRequest="56" WidthRequest="56">
+                        <Image Source="club_logo.jpg" Aspect="AspectFill" SemanticProperties.Description="Logo kluba" />
+                    </Border>
+                    <Label Grid.Column="1" Text="{Binding Greeting}" Style="{StaticResource Headline}" VerticalOptions="Center" />
+                </Grid>
                 <Label Text="{Binding UnreadText}" />
-                <Label Text="{Binding ErrorMessage}" TextColor="Red" />
+                <Label Style="{StaticResource ErrorLabel}" Text="{Binding ErrorMessage}" />
 
                 <VerticalStackLayout BindableLayout.ItemsSource="{Binding Members}" Spacing="12">
                     <BindableLayout.ItemTemplate>
                         <DataTemplate>
-                            <Border Padding="12" StrokeThickness="1">
-                                <Border.StrokeShape>
-                                    <RoundRectangle CornerRadius="10" />
-                                </Border.StrokeShape>
+                            <Border StrokeShape="RoundRectangle 14" Padding="12" StrokeThickness="1">
                                 <VerticalStackLayout Spacing="6">
                                     <Label Text="{Binding FullName}" FontSize="20" FontAttributes="Bold" />
-                                    <Label Text="{Binding RoleText}" TextColor="Gray" />
-                                    <Label Text="{Binding GroupsText}" TextColor="Gray" />
+                                    <Label Style="{StaticResource MutedLabel}" Text="{Binding RoleText}" />
+                                    <Label Style="{StaticResource MutedLabel}" Text="{Binding GroupsText}" />
                                     <Label Text="{Binding MembershipText}" TextColor="{Binding MembershipColor}" FontAttributes="Bold" />
                                     <Label Text="{Binding MedicalText}" TextColor="{Binding MedicalColor}" FontAttributes="Bold" />
                                     <Label Text="{Binding ConsentText}" TextColor="{Binding ConsentColor}" FontAttributes="Bold" />

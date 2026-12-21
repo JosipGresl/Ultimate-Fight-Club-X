@@ -15,20 +15,20 @@
             <Label Text="Samo kasne i bez uplate" VerticalOptions="Center" />
         </HorizontalStackLayout>
 
-        <Label Grid.Row="3" Text="{Binding ErrorMessage}" TextColor="Red" />
+        <Label Style="{StaticResource ErrorLabel}" Grid.Row="3" Text="{Binding ErrorMessage}" />
 
-        <Label Grid.Row="4" Text="Nema članova za prikaz." TextColor="Gray" HorizontalOptions="Center"
+        <Label Style="{StaticResource MutedLabel}" Grid.Row="4" Text="Nema članova za prikaz." HorizontalOptions="Center"
                Margin="0,24,0,0" IsVisible="{Binding IsEmpty}" />
 
         <RefreshView Grid.Row="4" IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
             <CollectionView ItemsSource="{Binding Items}" SelectionMode="Single" SelectedItem="{Binding Selected}">
                 <CollectionView.ItemTemplate>
                     <DataTemplate>
-                        <VerticalStackLayout Padding="0,8">
+                        <Border StrokeShape="RoundRectangle 14" Margin="0,0,0,8" Padding="14,10"><VerticalStackLayout Spacing="2">
                             <Label Text="{Binding FullName}" FontSize="18" />
                             <Label Text="{Binding StatusText}" TextColor="{Binding StatusColor}" FontAttributes="Bold" />
-                            <Label Text="{Binding PendingText}" TextColor="Gray" IsVisible="{Binding HasPending}" />
-                        </VerticalStackLayout>
+                            <Label Style="{StaticResource MutedLabel}" Text="{Binding PendingText}" IsVisible="{Binding HasPending}" />
+                        </VerticalStackLayout></Border>
                     </DataTemplate>
                 </CollectionView.ItemTemplate>
             </CollectionView>

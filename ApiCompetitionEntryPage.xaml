@@ -8,7 +8,7 @@
         <VerticalStackLayout Padding="16" Spacing="12">
 
             <Label Text="{Binding MemberName}" FontSize="24" FontAttributes="Bold" />
-            <Label Text="{Binding CompetitionName}" TextColor="Gray" />
+            <Label Style="{StaticResource MutedLabel}" Text="{Binding CompetitionName}" />
 
             <Label Text="Status" />
             <Picker ItemsSource="{Binding Statuses}" ItemDisplayBinding="{Binding Label}" SelectedItem="{Binding SelectedStatus}" Title="Status" />
@@ -22,8 +22,8 @@
             <Label Text="Bilješka o rezultatu" />
             <Editor Text="{Binding ResultNote}" MaxLength="500" HeightRequest="100" />
 
-            <Label Text="{Binding Hint}" TextColor="Gray" />
-            <Label Text="{Binding ErrorMessage}" TextColor="Red" />
+            <Label Style="{StaticResource MutedLabel}" Text="{Binding Hint}" />
+            <Label Style="{StaticResource ErrorLabel}" Text="{Binding ErrorMessage}" />
             <Button Text="Spremi" Command="{Binding SaveCommand}" IsEnabled="{Binding IsNotBusy}"
                     Style="{StaticResource PrimaryButton}" />
 

@@ -14,16 +14,16 @@
             <Label Text="Prikaži i završene cjenike" VerticalOptions="Center" />
         </HorizontalStackLayout>
 
-        <Label Grid.Row="2" Text="{Binding ErrorMessage}" TextColor="Red" />
+        <Label Style="{StaticResource ErrorLabel}" Grid.Row="2" Text="{Binding ErrorMessage}" />
 
-        <Label Grid.Row="3" Text="Još nema cjenika. Bez cjenika se članarina ne može izdati." TextColor="Gray"
+        <Label Style="{StaticResource MutedLabel}" Grid.Row="3" Text="Još nema cjenika. Bez cjenika se članarina ne može izdati."
                HorizontalOptions="Center" Margin="0,24,0,0" IsVisible="{Binding IsEmpty}" />
 
         <RefreshView Grid.Row="3" IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
             <CollectionView ItemsSource="{Binding Items}" SelectionMode="Single" SelectedItem="{Binding Selected}">
                 <CollectionView.ItemTemplate>
                     <DataTemplate>
-                        <VerticalStackLayout Padding="0,8">
+                        <Border StrokeShape="RoundRectangle 14" Margin="0,0,0,8" Padding="14,10"><VerticalStackLayout Spacing="2">
                             <Label Text="{Binding Name}" FontSize="18">
                                 <Label.Triggers>
                                     <DataTrigger TargetType="Label" Binding="{Binding IsEnded}" Value="True">
@@ -33,8 +33,8 @@
                             </Label>
                             <Label Text="{Binding Sports}" />
                             <Label Text="{Binding Price}" FontAttributes="Bold" />
-                            <Label Text="{Binding Validity}" TextColor="Gray" />
-                        </VerticalStackLayout>
+                            <Label Style="{StaticResource MutedLabel}" Text="{Binding Validity}" />
+                        </VerticalStackLayout></Border>
                     </DataTemplate>
                 </CollectionView.ItemTemplate>
             </CollectionView>

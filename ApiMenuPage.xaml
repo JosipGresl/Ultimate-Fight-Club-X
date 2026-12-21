@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:local="clr-namespace:Ultimate_Fight_Club_X"
+             x:Class="Ultimate_Fight_Club_X.ApiMenuPage"
+             Title="Više">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="20">
+
+            <Label Style="{StaticResource ErrorLabel}" Text="{Binding ErrorMessage}" />
+            <Label Style="{StaticResource SuccessLabel}" Text="{Binding InfoMessage}" />
+
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="KLUB" Style="{StaticResource MutedLabel}" FontFamily="OpenSansSemibold" Margin="6,0,0,0" />
+                    <Border StrokeShape="RoundRectangle 18" Padding="0">
+                        <VerticalStackLayout>
+                            <local:MenuRow Icon="🏆" Title="Natjecanja" Subtitle="Popis, prijave članova i rezultati" Command="{Binding OpenCompetitionsCommand}" />
+                            <local:MenuRow Icon="🔔" Title="Obavijesti" Subtitle="Podsjetnici i novosti" Command="{Binding OpenNotificationsCommand}" />
+                            <local:MenuRow Icon="✉️" Title="Pozivnice" Subtitle="Kodovi za nove članove i trenere" Command="{Binding OpenInvitationsCommand}" ShowDivider="False" />
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
+
+                <VerticalStackLayout Spacing="8" IsVisible="{Binding IsAdmin}">
+                    <Label Text="ADMINISTRACIJA" Style="{StaticResource MutedLabel}" FontFamily="OpenSansSemibold" Margin="6,0,0,0" />
+                    <Border StrokeShape="RoundRectangle 18" Padding="0">
+                        <VerticalStackLayout>
+                            <local:MenuRow Icon="⚙️" Title="Postavke kluba" Subtitle="Osnovni podaci i postavke" Command="{Binding OpenSettingsCommand}" />
+                            <local:MenuRow Icon="👥" Title="Računi" Subtitle="Korisnici, lozinke i deaktivacija" Command="{Binding OpenAccountsCommand}" />
+                            <local:MenuRow Icon="📋" Title="Dnevnik promjena" Subtitle="Tko je što mijenjao" Command="{Binding OpenAuditLogCommand}" />
+                            <local:MenuRow Icon="⏰" Title="Pokreni podsjetnike" Subtitle="Obavijesti o članarinama i pregledima" Command="{Binding RunRemindersCommand}" ShowDivider="False" />
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
+
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="MOJ RAČUN" Style="{StaticResource MutedLabel}" FontFamily="OpenSansSemibold" Margin="6,0,0,0" />
+                    <Border StrokeShape="RoundRectangle 18" Padding="0">
+                        <VerticalStackLayout>
+                            <local:MenuRow Icon="🔑" Title="Promijeni lozinku" Subtitle="" Command="{Binding OpenChangePasswordCommand}" />
+                            <local:MenuRow Icon="🚪" Title="Odjava" Subtitle="" Command="{Binding SignOutCommand}" IsDanger="True" ShowDivider="False" />
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

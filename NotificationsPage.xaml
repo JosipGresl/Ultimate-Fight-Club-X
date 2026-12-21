@@ -5,23 +5,20 @@
              Title="Obavijesti">
 
     <Grid RowDefinitions="Auto,*" Padding="16" RowSpacing="8">
-        <Label Text="{Binding ErrorMessage}" TextColor="Red" />
+        <Label Style="{StaticResource ErrorLabel}" Text="{Binding ErrorMessage}" />
 
         <RefreshView Grid.Row="1" IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
             <CollectionView ItemsSource="{Binding Items}" SelectionMode="Single" SelectedItem="{Binding Selected}">
                 <CollectionView.EmptyView>
-                    <Label Text="Nema obavijesti." TextColor="Gray" HorizontalOptions="Center" />
+                    <Label Style="{StaticResource MutedLabel}" Text="Nema obavijesti." HorizontalOptions="Center" />
                 </CollectionView.EmptyView>
                 <CollectionView.ItemTemplate>
                     <DataTemplate>
-                        <Border Padding="12" Margin="0,0,0,8" StrokeThickness="1">
-                            <Border.StrokeShape>
-                                <RoundRectangle CornerRadius="10" />
-                            </Border.StrokeShape>
+                        <Border StrokeShape="RoundRectangle 14" Padding="12" Margin="0,0,0,8" StrokeThickness="1">
                             <VerticalStackLayout Spacing="4">
                                 <Label Text="{Binding Title}" FontAttributes="{Binding TitleStyle}" FontSize="16" />
                                 <Label Text="{Binding Body}" />
-                                <Label Text="{Binding DateText}" TextColor="Gray" FontSize="12" />
+                                <Label Style="{StaticResource MutedLabel}" Text="{Binding DateText}" FontSize="12" />
                             </VerticalStackLayout>
                         </Border>
                     </DataTemplate>

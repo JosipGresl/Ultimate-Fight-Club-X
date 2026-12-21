@@ -4,126 +4,132 @@
              x:Class="Ultimate_Fight_Club_X.ApiDashboardPage"
              Title="Pregled">
 
-    <ContentPage.ToolbarItems>
-        <ToolbarItem Text="Odjava" Command="{Binding SignOutCommand}" />
-    </ContentPage.ToolbarItems>
-
     <RefreshView IsRefreshing="{Binding IsRefreshing}" Command="{Binding LoadCommand}">
         <ScrollView>
-            <VerticalStackLayout Padding="16" Spacing="12">
+            <VerticalStackLayout Padding="16" Spacing="16">
 
-                <Label Text="{Binding ErrorMessage}" TextColor="Red" />
-                <Label Text="{Binding InfoMessage}" TextColor="#2E7D32" />
+                <!-- Zaglavlje kluba -->
+                <Border StrokeShape="RoundRectangle 20" StrokeThickness="0" Padding="16"
+                        BackgroundColor="{StaticResource HeaderDark}">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                        <Border Grid.Column="0" StrokeShape="RoundRectangle 16" StrokeThickness="0" Padding="0"
+                                BackgroundColor="Black" HeightRequest="56" WidthRequest="56">
+                            <Image Source="club_logo.jpg" Aspect="AspectFill" SemanticProperties.Description="Logo kluba" />
+                        </Border>
+                        <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
+                            <Label Text="Ultimate Fight Club X" TextColor="White" FontFamily="OpenSansSemibold" FontSize="18" />
+                            <Label Text="{Binding TodayText}" TextColor="#A8A19B" FontSize="13" />
+                        </VerticalStackLayout>
+                    </Grid>
+                </Border>
 
-                <Button Text="Postavke kluba" Command="{Binding OpenSettingsCommand}" IsVisible="{Binding IsAdmin}" />
-                <Button Text="Računi" Command="{Binding OpenAccountsCommand}" IsVisible="{Binding IsAdmin}" />
-                <Button Text="Natjecanja" Command="{Binding OpenCompetitionsCommand}" />
-                <Button Text="Pozivnice" Command="{Binding OpenInvitationsCommand}" />
-                <Button Text="Promijeni lozinku" Command="{Binding OpenChangePasswordCommand}" />
-                <Button Text="Obavijesti" Command="{Binding OpenNotificationsCommand}" />
-                <Button Text="Dnevnik promjena" Command="{Binding OpenAuditLogCommand}" IsVisible="{Binding IsAdmin}" />
-                <Button Text="Pokreni podsjetnike" Command="{Binding RunRemindersCommand}" IsVisible="{Binding IsAdmin}" />
+                <Label Style="{StaticResource ErrorLabel}" Text="{Binding ErrorMessage}" />
 
                 <!-- Sažetak -->
                 <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="12">
 
-                    <Border Grid.Row="0" Grid.Column="0" Padding="12" StrokeThickness="1">
-                        <Border.StrokeShape>
-                            <RoundRectangle CornerRadius="10" />
-                        </Border.StrokeShape>
-                        <VerticalStackLayout>
-                            <Label Text="Aktivni članovi" TextColor="Gray" />
-                            <Label Text="{Binding ActiveMembersText}" FontSize="28" FontAttributes="Bold" />
+                    <Border Grid.Row="0" Grid.Column="0" StrokeShape="RoundRectangle 18" Padding="16">
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="👥  Aktivni članovi" Style="{StaticResource MutedLabel}" FontSize="13" />
+                            <Label Text="{Binding ActiveMembersText}" FontFamily="OpenSansSemibold" FontSize="32" />
                         </VerticalStackLayout>
                     </Border>
 
-                    <Border Grid.Row="0" Grid.Column="1" Padding="12" StrokeThickness="1">
-                        <Border.StrokeShape>
-                            <RoundRectangle CornerRadius="10" />
-                        </Border.StrokeShape>
-                        <VerticalStackLayout>
-                            <Label Text="Novi ovaj mjesec" TextColor="Gray" />
-                            <Label Text="{Binding NewThisMonthText}" FontSize="28" FontAttributes="Bold" />
+                    <Border Grid.Row="0" Grid.Column="1" StrokeShape="RoundRectangle 18" Padding="16">
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="✨  Novi ovaj mjesec" Style="{StaticResource MutedLabel}" FontSize="13" />
+                            <Label Text="{Binding NewThisMonthText}" Style="{StaticResource SuccessLabel}" FontFamily="OpenSansSemibold" FontSize="32" />
                         </VerticalStackLayout>
                     </Border>
 
-                    <Border Grid.Row="1" Grid.Column="0" Padding="12" StrokeThickness="1">
-                        <Border.StrokeShape>
-                            <RoundRectangle CornerRadius="10" />
-                        </Border.StrokeShape>
-                        <VerticalStackLayout>
-                            <Label Text="Članarina kasni ili nije plaćena" TextColor="Gray" />
-                            <Label Text="{Binding OverdueText}" FontSize="28" FontAttributes="Bold" TextColor="#C62828" />
+                    <Border Grid.Row="1" Grid.Column="0" StrokeShape="RoundRectangle 18" Padding="16">
+                        <Border.Triggers>
+                            <DataTrigger TargetType="Border" Binding="{Binding ShowRevenue}" Value="False">
+                                <Setter Property="Grid.ColumnSpan" Value="2" />
+                            </DataTrigger>
+                        </Border.Triggers>
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="⚠️  Članarina kasni ili nije plaćena" Style="{StaticResource MutedLabel}" FontSize="13" />
+                            <Label Text="{Binding OverdueText}" Style="{StaticResource ErrorLabel}" FontFamily="OpenSansSemibold" FontSize="32" />
                         </VerticalStackLayout>
                     </Border>
 
-                    <Border Grid.Row="1" Grid.Column="1" Padding="12" StrokeThickness="1" IsVisible="{Binding ShowRevenue}">
-                        <Border.StrokeShape>
-                            <RoundRectangle CornerRadius="10" />
-                        </Border.StrokeShape>
-                        <VerticalStackLayout>
-                            <Label Text="Prihod ovaj mjesec" TextColor="Gray" />
-                            <Label Text="{Binding RevenueThisMonthText}" FontSize="22" FontAttributes="Bold" TextColor="#2E7D32" />
+                    <Border Grid.Row="1" Grid.Column="1" StrokeShape="RoundRectangle 18" Padding="16" IsVisible="{Binding ShowRevenue}">
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="💶  Prihod ovaj mjesec" Style="{StaticResource MutedLabel}" FontSize="13" />
+                            <Label Text="{Binding RevenueThisMonthText}" Style="{StaticResource SuccessLabel}" FontFamily="OpenSansSemibold" FontSize="22" />
                         </VerticalStackLayout>
                     </Border>
 
                 </Grid>
 
                 <!-- Prihod po mjesecima (samo admin) -->
-                <VerticalStackLayout IsVisible="{Binding ShowRevenue}" Spacing="8">
-                    <Label Text="Prihod po mjesecima" FontAttributes="Bold" FontSize="18" Margin="0,16,0,0" />
-                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding RevenueBars}" Spacing="8">
-                        <BindableLayout.ItemTemplate>
-                            <DataTemplate>
-                                <VerticalStackLayout Spacing="2">
-                                    <Grid ColumnDefinitions="*,Auto">
-                                        <Label Grid.Column="0" Text="{Binding Label}" />
-                                        <Label Grid.Column="1" Text="{Binding Value}" TextColor="Gray" />
-                                    </Grid>
-                                    <ProgressBar Progress="{Binding Progress}" ProgressColor="#2E7D32" />
-                                </VerticalStackLayout>
-                            </DataTemplate>
-                        </BindableLayout.ItemTemplate>
+                <Border StrokeShape="RoundRectangle 18" Padding="16" IsVisible="{Binding ShowRevenue}">
+                    <VerticalStackLayout Spacing="12">
+                        <Label Text="Prihod po mjesecima" FontFamily="OpenSansSemibold" FontSize="16" />
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding RevenueBars}" Spacing="10">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate>
+                                    <VerticalStackLayout Spacing="4">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <Label Grid.Column="0" Text="{Binding Label}" />
+                                            <Label Grid.Column="1" Text="{Binding Value}" Style="{StaticResource MutedLabel}" />
+                                        </Grid>
+                                        <ProgressBar Progress="{Binding Progress}" ProgressColor="{StaticResource Success}" />
+                                    </VerticalStackLayout>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
                     </VerticalStackLayout>
-                </VerticalStackLayout>
+                </Border>
 
                 <!-- Popunjenost grupa -->
-                <Label Text="Popunjenost grupa (zadnjih 30 dana)" FontAttributes="Bold" FontSize="18" Margin="0,16,0,0" />
-                <VerticalStackLayout BindableLayout.ItemsSource="{Binding GroupBars}" Spacing="8">
-                    <BindableLayout.ItemTemplate>
-                        <DataTemplate>
-                            <VerticalStackLayout Spacing="2">
-                                <Label Text="{Binding Label}" />
-                                <ProgressBar Progress="{Binding Progress}" ProgressColor="#1565C0" />
-                                <Label Text="{Binding Value}" TextColor="Gray" FontSize="12" />
-                            </VerticalStackLayout>
-                        </DataTemplate>
-                    </BindableLayout.ItemTemplate>
-                </VerticalStackLayout>
+                <Border StrokeShape="RoundRectangle 18" Padding="16">
+                    <VerticalStackLayout Spacing="12">
+                        <Label Text="Popunjenost grupa" FontFamily="OpenSansSemibold" FontSize="16" />
+                        <Label Text="Zadnjih 30 dana" Style="{StaticResource MutedLabel}" FontSize="12" Margin="0,-10,0,0" />
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding GroupBars}" Spacing="10">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate>
+                                    <VerticalStackLayout Spacing="4">
+                                        <Label Text="{Binding Label}" />
+                                        <ProgressBar Progress="{Binding Progress}" ProgressColor="{StaticResource BrandColor}" />
+                                        <Label Text="{Binding Value}" Style="{StaticResource MutedLabel}" FontSize="12" />
+                                    </VerticalStackLayout>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </Border>
 
                 <!-- Neaktivni -->
-                <Label Text="Neaktivni članovi (30+ dana bez dolaska)" FontAttributes="Bold" FontSize="18" Margin="0,16,0,0" />
-                <Label Text="Nema neaktivnih članova." TextColor="Gray">
-                    <Label.Triggers>
-                        <DataTrigger TargetType="Label" Binding="{Binding HasInactive}" Value="True">
-                            <Setter Property="IsVisible" Value="False" />
-                        </DataTrigger>
-                    </Label.Triggers>
-                </Label>
-                <VerticalStackLayout BindableLayout.ItemsSource="{Binding InactiveMembers}" Spacing="4">
-                    <BindableLayout.ItemTemplate>
-                        <DataTemplate>
-                            <VerticalStackLayout Padding="0,6">
-                                <VerticalStackLayout.GestureRecognizers>
-                                    <TapGestureRecognizer Tapped="OnInactiveTapped" />
-                                </VerticalStackLayout.GestureRecognizers>
-                                <Label Text="{Binding FullName}" FontSize="16" />
-                                <Label Text="{Binding Groups}" TextColor="Gray" FontSize="12" />
-                                <Label Text="{Binding LastSeenText}" TextColor="#EF6C00" FontSize="12" />
-                            </VerticalStackLayout>
-                        </DataTemplate>
-                    </BindableLayout.ItemTemplate>
-                </VerticalStackLayout>
+                <Border StrokeShape="RoundRectangle 18" Padding="16">
+                    <VerticalStackLayout Spacing="12">
+                        <Label Text="Neaktivni članovi" FontFamily="OpenSansSemibold" FontSize="16" />
+                        <Label Text="30 ili više dana bez dolaska" Style="{StaticResource MutedLabel}" FontSize="12" Margin="0,-10,0,0" />
+                        <Label Text="Nema neaktivnih članova. 🎉" Style="{StaticResource MutedLabel}">
+                            <Label.Triggers>
+                                <DataTrigger TargetType="Label" Binding="{Binding HasInactive}" Value="True">
+                                    <Setter Property="IsVisible" Value="False" />
+                                </DataTrigger>
+                            </Label.Triggers>
+                        </Label>
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding InactiveMembers}" Spacing="2">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate>
+                                    <VerticalStackLayout Padding="0,8">
+                                        <VerticalStackLayout.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="OnInactiveTapped" />
+                                        </VerticalStackLayout.GestureRecognizers>
+                                        <Label Text="{Binding FullName}" FontSize="16" />
+                                        <Label Text="{Binding Groups}" Style="{StaticResource MutedLabel}" FontSize="12" />
+                                        <Label Text="{Binding LastSeenText}" Style="{StaticResource WarningLabel}" FontSize="12" />
+                                    </VerticalStackLayout>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </Border>
 
             </VerticalStackLayout>
         </ScrollView>
