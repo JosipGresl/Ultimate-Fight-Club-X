@@ -20,6 +20,10 @@
             Routing.RegisterRoute("apichangepassword", typeof(ChangePasswordPage));
             Routing.RegisterRoute("apiauditlog", typeof(ApiAuditLogPage));
             Routing.RegisterRoute("apinotifications", typeof(NotificationsPage));
+            Routing.RegisterRoute("apicompetitions", typeof(ApiCompetitionsPage));
+            Routing.RegisterRoute("apicompetition", typeof(ApiCompetitionDetailPage));
+            Routing.RegisterRoute("apicompetitionform", typeof(ApiCompetitionFormPage));
+            Routing.RegisterRoute("apicompetitionentry", typeof(ApiCompetitionEntryPage));
         }
     }
 }

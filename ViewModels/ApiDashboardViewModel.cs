@@ -51,6 +51,9 @@ public partial class ApiDashboardViewModel(ApiClient api, AppNavigator navigator
     private Task OpenAuditLogAsync() => Shell.Current.GoToAsync("apiauditlog");
 
     [RelayCommand]
+    private Task OpenCompetitionsAsync() => Shell.Current.GoToAsync("apicompetitions");
+
+    [RelayCommand]
     private Task OpenNotificationsAsync() => Shell.Current.GoToAsync("apinotifications");
 
     /// <summary>Writes the reminders now instead of waiting for the hourly run. Running it again changes nothing.</summary>

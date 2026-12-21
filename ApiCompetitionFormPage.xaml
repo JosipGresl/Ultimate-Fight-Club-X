@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Ultimate_Fight_Club_X.ApiCompetitionFormPage"
+             Title="{Binding PageTitle}">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="12">
+
+            <Label Text="Naziv" />
+            <Entry Text="{Binding Name}" MaxLength="200" Placeholder="npr. Zagreb Open" />
+
+            <Label Text="Mjesto" />
+            <Entry Text="{Binding Location}" MaxLength="200" Placeholder="npr. Zagreb, Dom sportova" />
+
+            <Label Text="Sport" />
+            <Picker ItemsSource="{Binding Sports}" ItemDisplayBinding="{Binding Name}" SelectedItem="{Binding SelectedSport}" Title="Sport" />
+            <Label Text="Kad se natjecanje objavi, obavijest dobivaju samo članovi odabranog sporta (ili svi, ako sport nije odabran)."
+                   TextColor="Gray" />
+
+            <Label Text="Počinje" />
+            <DatePicker Date="{Binding StartsOn}" />
+
+            <HorizontalStackLayout Spacing="8">
+                <Switch IsToggled="{Binding HasEnd}" />
+                <Label Text="Traje više dana" VerticalOptions="Center" />
+            </HorizontalStackLayout>
+            <DatePicker Date="{Binding EndsOn}" IsVisible="{Binding HasEnd}" />
+
+            <HorizontalStackLayout Spacing="8">
+                <Switch IsToggled="{Binding HasDeadline}" />
+                <Label Text="Ima rok prijave" VerticalOptions="Center" />
+            </HorizontalStackLayout>
+            <DatePicker Date="{Binding RegistrationDeadline}" IsVisible="{Binding HasDeadline}" />
+
+            <Label Text="Poveznica na stranicu natjecanja (Smoothcomp)" />
+            <Entry Text="{Binding ExternalUrl}" Keyboard="Url" MaxLength="500" Placeholder="https://smoothcomp.com/..." />
+            <Label Text="Prijava se obavlja na toj stranici; ovdje klub vodi samo popis svojih članova i rezultate."
+                   TextColor="Gray" />
+
+            <Label Text="Opis" />
+            <Editor Text="{Binding Description}" MaxLength="2000" HeightRequest="120" />
+
+            <Label Text="{Binding ErrorMessage}" TextColor="Red" />
+            <Button Text="Spremi" Command="{Binding SaveCommand}" IsEnabled="{Binding IsNotBusy}"
+                    Style="{StaticResource PrimaryButton}" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
