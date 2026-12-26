@@ -162,6 +162,7 @@ app.MapAccountEndpoints();
 app.MapAuditEndpoints();
 app.MapMemberEndpoints();
 app.MapMemberAccountEndpoints();
+app.MapMemberAnonymizationEndpoints();
 app.MapGroupEndpoints();
 app.MapGroupMembershipEndpoints();
 app.MapFeeEndpoints();

@@ -47,6 +47,7 @@ public partial class ApiMemberDetailViewModel(ApiClient api, UserContext user, S
     [ObservableProperty] private bool canEdit;
     [ObservableProperty] private bool canEnd;
     [ObservableProperty] private bool canRejoin;
+    [ObservableProperty] private bool canAnonymize;
     [ObservableProperty] private bool canAddToGroup;
     [ObservableProperty] private bool canInvite;
     [ObservableProperty] private bool hasInvite;
@@ -92,10 +93,11 @@ public partial class ApiMemberDetailViewModel(ApiClient api, UserContext user, S
             StatusColor = member.LeftOn is null ? ToneColors.For(Tone.Good) : ToneColors.For(Tone.Neutral);
 
             var active = member.LeftOn is null;
-            CanEdit = user.IsAdmin;
+            CanEdit = user.IsAdmin && !member.IsAnonymized;
+            CanAnonymize = MemberRules.CanAnonymize(user.IsAdmin, member);
             CanEnd = user.IsAdmin && active;
             CanAddToGroup = user.IsAdmin && active;
-            CanRejoin = MemberHistoryTexts.CanRejoin(user.IsAdmin, member.LeftOn);
+            CanRejoin = MemberHistoryTexts.CanRejoin(user.IsAdmin, member.LeftOn) && !member.IsAnonymized;
             CanInvite = active;   // admin and trainer may invite; the server checks which members a trainer may see
             _age = MemberRules.Age(member.DateOfBirth, DateOnly.FromDateTime(DateTime.Today));
 
@@ -237,6 +239,23 @@ public partial class ApiMemberDetailViewModel(ApiClient api, UserContext user, S
         if (!confirm) return;
 
         await RunAsync(() => api.EndMembershipAsync(_memberId));
+    }
+
+    /// <summary>Asks twice (a warning, then the name typed by hand), because this cannot be undone.</summary>
+    [RelayCommand]
+    private async Task AnonymizeAsync()
+    {
+        if (!await Shell.Current.DisplayAlert("Obriši osobne podatke", MemberRules.AnonymizeWarning(FullName), "Nastavi", "Odustani")) return;
+
+        var typed = await Shell.Current.DisplayPromptAsync("Potvrda", $"Za potvrdu upiši ime člana: {FullName}", "Obriši", "Odustani");
+        if (typed is null) return;
+        if (!MemberRules.ConfirmsName(typed, FullName))
+        {
+            ErrorMessage = "Ime se ne podudara. Ništa nije obrisano.";
+            return;
+        }
+
+        await RunAsync(() => api.AnonymizeMemberAsync(_memberId));
     }
 
     [RelayCommand]

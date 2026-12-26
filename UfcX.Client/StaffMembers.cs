@@ -6,7 +6,7 @@ public record MemberSummary(long Id, string FullName, DateOnly? DateOfBirth, Dat
 
 /// <summary>Oib is filled in only for an admin; everyone else gets null.</summary>
 public record MemberDetail(long Id, string FullName, DateOnly? DateOfBirth, DateOnly JoinedOn, DateOnly? LeftOn,
-    string? MembershipCategory, string? Oib);
+    string? MembershipCategory, string? Oib, bool IsAnonymized = false);
 
 public record SaveMemberRequest(string FullName, DateOnly DateOfBirth, string? Oib, DateOnly? JoinedOn, string? MembershipCategory);
 public record LeaveRequest(DateOnly? LeftOn);
@@ -34,6 +34,10 @@ public static class StaffMembersApi
     /// <summary>The member leaves the club (today, unless a date is given). Their history stays.</summary>
     public static Task EndMembershipAsync(this ApiClient api, long id, DateOnly? leftOn = null, CancellationToken ct = default) =>
         api.PostAsync($"api/members/{id}/leave", new LeaveRequest(leftOn), ct);
+
+    /// <summary>Removes the personal data of a former member for good (admin only).</summary>
+    public static Task AnonymizeMemberAsync(this ApiClient api, long id, CancellationToken ct = default) =>
+        api.PostAsync($"api/members/{id}/anonymize", null, ct);
 
     public static Task<List<GroupSummary>> GetGroupsAsync(this ApiClient api, CancellationToken ct = default) =>
         api.GetAsync<List<GroupSummary>>("api/groups", ct);
@@ -103,6 +107,17 @@ public static class MemberRules
         if (joinedOn < dateOfBirth) return "Datum pristupanja ne može biti prije datuma rođenja.";
         return null;
     }
+
+    /// <summary>Only an admin, only for someone who has left, and only once.</summary>
+    public static bool CanAnonymize(bool isAdmin, MemberDetail member) => isAdmin && member.LeftOn is not null && !member.IsAnonymized;
+
+    public static string AnonymizeWarning(string fullName) =>
+        $"Trajno obrisati osobne podatke člana {fullName}? Brišu se ime, OIB, datum rođenja, svi skenovi, pregledi, suglasnosti i " +
+        "njegovi računi u aplikaciji. Uplate i dolasci ostaju bez imena. Ovo se NE MOŽE vratiti.";
+
+    /// <summary>The admin types the name, so the wrong member is not erased by a quick tap.</summary>
+    public static bool ConfirmsName(string? typed, string fullName) =>
+        string.Equals(typed?.Trim(), fullName.Trim(), StringComparison.OrdinalIgnoreCase);
 
     /// <summary>All messages of a refused form, one per line; falls back to the general message.</summary>
     public static string Describe(ApiException ex)
