@@ -39,21 +39,40 @@ public static class AuthEndpoints
     private static IResult InvalidLogin() =>
         Results.Problem(title: "Neispravna e-pošta ili lozinka.", statusCode: StatusCodes.Status401Unauthorized);
 
+    private static IResult TooManyAttempts(HttpContext http, TimeSpan wait)
+    {
+        var minutes = Math.Max(1, (int)Math.Ceiling(wait.TotalMinutes));
+        http.Response.Headers.RetryAfter = ((int)Math.Ceiling(wait.TotalSeconds)).ToString();
+        return Results.Problem(title: $"Previše neuspjelih prijava. Pokušaj ponovno za {minutes} min.",
+            statusCode: StatusCodes.Status429TooManyRequests);
+    }
+
     private static async Task<IResult> Login(
-        LoginRequest request, UfcxDbContext db, IPasswordHasher<AppUser> hasher, SessionService sessions, TimeProvider time)
+        LoginRequest request, UfcxDbContext db, IPasswordHasher<AppUser> hasher, SessionService sessions, LoginThrottle throttle,
+        HttpContext http, TimeProvider time)
     {
         var email = (request.Email ?? "").Trim().ToLower();
+        var address = http.Connection.RemoteIpAddress;
+
+        // Checked before the password and also for accounts that do not exist, so the answer reveals neither.
+        if (throttle.MustWait(email, address) is { } wait) return TooManyAttempts(http, wait);
+
         var user = await db.AppUsers.FirstOrDefaultAsync(u => u.Email.ToLower() == email);
 
         if (user is null)
         {
             hasher.VerifyHashedPassword(new AppUser(), DummyHash, request.Password ?? "");
+            throttle.Failed(email, address);
             return InvalidLogin();
         }
 
         var verdict = Verify(hasher, user, request.Password ?? "");
         if (verdict == PasswordVerificationResult.Failed || !user.IsActive)
+        {
+            throttle.Failed(email, address);
             return InvalidLogin();
+        }
+        throttle.Succeeded(email, address);
 
         var roles = await db.ClubUserRoles.Where(r => r.UserId == user.Id)
             .Select(r => new { r.ClubId, r.Role }).ToListAsync();
