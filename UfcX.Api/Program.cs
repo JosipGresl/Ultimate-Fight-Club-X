@@ -21,6 +21,7 @@ using UfcX.Api.Me;
 using UfcX.Api.Members;
 using UfcX.Api.Payments;
 using UfcX.Api.Reminders;
+using UfcX.Api.Setup;
 using UfcX.Core.Auth;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -134,6 +135,10 @@ builder.Services.AddProblemDetails();
 
 var app = builder.Build();
 
+// "dotnet UfcX.Api.dll create-admin ..." does one job and ends; the web server does not start.
+if (AdminCommands.IsCommand(args))
+    return await AdminCommands.RunAsync(args, app.Services, Console.Out);
+
 if (devSeed)
 {
     using var seedScope = app.Services.CreateScope();
@@ -169,5 +174,6 @@ app.MapMeEndpoints();
 app.MapDashboardEndpoints();
 
 app.Run();
+return 0;
 
 public partial class Program;
