@@ -153,7 +153,9 @@ public class AccountsApiTests
     [Fact]
     public async Task Changing_the_password_posts_both_passwords_with_the_token()
     {
-        var (api, handler) = await MakeAsync(_ => new HttpResponseMessage(HttpStatusCode.NoContent));
+        var (api, handler) = await MakeAsync(_ => Json(HttpStatusCode.OK,
+            "{\"accessToken\":\"new\",\"expiresAt\":\"2030-01-01T00:00:00Z\",\"refreshToken\":\"r\"," +
+            "\"user\":{\"id\":1,\"email\":\"a@b.test\",\"displayName\":\"Ana\",\"clubId\":1,\"roles\":[\"member\"]}}"));
 
         await api.ChangePasswordAsync("stara-lozinka-1", "nova-lozinka-22");
 

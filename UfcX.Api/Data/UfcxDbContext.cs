@@ -12,6 +12,7 @@ public class UfcxDbContext(DbContextOptions<UfcxDbContext> options) : DbContext(
     public DbSet<Member> Members => Set<Member>();
     public DbSet<GroupMembership> GroupMemberships => Set<GroupMembership>();
     public DbSet<AppUser> AppUsers => Set<AppUser>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<ClubUserRole> ClubUserRoles => Set<ClubUserRole>();
     public DbSet<GroupTrainer> GroupTrainers => Set<GroupTrainer>();
     public DbSet<MemberUserLink> MemberUserLinks => Set<MemberUserLink>();

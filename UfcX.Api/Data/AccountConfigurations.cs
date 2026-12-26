@@ -14,8 +14,29 @@ public class AppUserConfiguration : IEntityTypeConfiguration<AppUser>
         b.Property(x => x.PasswordHash).IsRequired();
         b.Property(x => x.DisplayName).HasMaxLength(200).IsRequired();
         b.Property(x => x.IsActive).HasDefaultValue(true).ValueGeneratedNever();
+        b.Property(x => x.TokenVersion).HasDefaultValue(0).ValueGeneratedNever();
         b.Property(x => x.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
         // The case-insensitive unique index on lower(email) is created in the migration (SQL).
+    }
+}
+
+public class RefreshTokenConfiguration : IEntityTypeConfiguration<RefreshToken>
+{
+    public void Configure(EntityTypeBuilder<RefreshToken> b)
+    {
+        b.ToTable("refresh_tokens", t =>
+            t.HasCheckConstraint("ck_refresh_tokens_expires_after_created", "expires_at > created_at"));
+
+        b.HasKey(x => x.Id);
+        b.HasIndex(x => x.TokenHash).IsUnique();
+        b.HasIndex(x => x.UserId);
+        b.HasIndex(x => x.FamilyId);
+
+        b.Property(x => x.TokenHash).HasColumnType("character(64)").IsRequired();
+        b.Property(x => x.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+        b.HasOne<AppUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        b.HasOne<Club>().WithMany().HasForeignKey(x => x.ClubId).OnDelete(DeleteBehavior.Restrict);
     }
 }
 

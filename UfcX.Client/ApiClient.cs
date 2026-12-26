@@ -23,17 +23,40 @@ public class ApiClient(HttpClient http, ITokenStore tokens, TimeProvider? time =
     {
         var response = await SendAsync<LoginResponse>(
             HttpMethod.Post, "api/auth/login", new LoginRequest(email.Trim(), password, clubId), authorize: false, ct);
-        await tokens.SaveAsync(new Session(response.AccessToken, response.ExpiresAt));
+        await KeepAsync(response);
         return response;
     }
 
-    public Task LogoutAsync() => tokens.ClearAsync();
+    private Task KeepAsync(LoginResponse response) =>
+        tokens.SaveAsync(new Session(response.AccessToken, response.ExpiresAt, response.RefreshToken));
 
-    /// <summary>True when there is a token that has not expired yet.</summary>
+    /// <summary>
+    /// Anyone who is signed in changes their own password. A wrong current password comes back as a 400 on
+    /// "currentPassword". Every other phone is signed out; this one gets new tokens and stays signed in.
+    /// </summary>
+    public async Task<LoginResponse> ChangePasswordAsync(string currentPassword, string newPassword, CancellationToken ct = default)
+    {
+        var response = await SendAsync<LoginResponse>(
+            HttpMethod.Post, "api/me/password", new ChangePasswordRequest(currentPassword, newPassword), true, ct);
+        await KeepAsync(response);
+        return response;
+    }
+
+    /// <summary>Forgets the tokens. The server is told too, but signing out also works without a connection.</summary>
+    public async Task LogoutAsync()
+    {
+        var session = await tokens.LoadAsync();
+        await tokens.ClearAsync();
+        if (session?.RefreshToken is not { Length: > 0 } refresh) return;
+        try { await SendAsync(HttpMethod.Post, "api/auth/logout", new RefreshRequest(refresh), false, CancellationToken.None); }
+        catch (ApiException) { }   // the refresh token then simply runs out
+    }
+
+    /// <summary>True when there is a token that has not expired yet, or one that can be renewed.</summary>
     public async Task<bool> IsSignedInAsync()
     {
         var session = await tokens.LoadAsync();
-        return session is not null && session.ExpiresAt > _time.GetUtcNow();
+        return session is not null && (session.ExpiresAt > _time.GetUtcNow() || !string.IsNullOrEmpty(session.RefreshToken));
     }
 
     // ----- what the app asks for -----------------------------------------------------------
@@ -78,13 +101,18 @@ public class ApiClient(HttpClient http, ITokenStore tokens, TimeProvider? time =
     public async Task<T> UploadAsync<T>(string path, string fileName, string contentType, byte[] content,
         IReadOnlyDictionary<string, string> fields, CancellationToken ct = default)
     {
-        using var form = new MultipartFormDataContent();
-        foreach (var (name, value) in fields) form.Add(new StringContent(value), name);
-        var file = new ByteArrayContent(content);
-        file.Headers.ContentType = MediaTypeHeaderValue.Parse(contentType);
-        form.Add(file, "file", fileName);
+        // Built again for every attempt: a request (and its content) cannot be sent twice.
+        HttpContent Form()
+        {
+            var form = new MultipartFormDataContent();
+            foreach (var (name, value) in fields) form.Add(new StringContent(value), name);
+            var file = new ByteArrayContent(content);
+            file.Headers.ContentType = MediaTypeHeaderValue.Parse(contentType);
+            form.Add(file, "file", fileName);
+            return form;
+        }
 
-        using var response = await SendRawAsync(HttpMethod.Post, path, null, true, ct, form);
+        using var response = await SendRawAsync(HttpMethod.Post, path, null, true, ct, Form);
         return await ReadJsonAsync<T>(response, ct);
     }
 
@@ -134,23 +162,75 @@ public class ApiClient(HttpClient http, ITokenStore tokens, TimeProvider? time =
     }
 
     private async Task<HttpResponseMessage> SendRawAsync(HttpMethod method, string path, object? body, bool authorize, CancellationToken ct,
-        HttpContent? content = null)
+        Func<HttpContent>? content = null)
     {
-        using var request = new HttpRequestMessage(method, path);
-        if (content is not null) request.Content = content;
-        else if (body is not null) request.Content = JsonContent.Create(body, body.GetType(), options: Json);
+        if (!authorize) return await SendOnceAsync(method, path, body, null, ct, content);
 
-        if (authorize)
+        var session = await tokens.LoadAsync();
+        if (session is null || session.ExpiresAt <= _time.GetUtcNow())
+            session = await RenewAsync(session, ct);   // no point asking with a token that is known to be useless
+
+        try
         {
-            var session = await tokens.LoadAsync();
-            if (session is null || session.ExpiresAt <= _time.GetUtcNow())
+            return await SendOnceAsync(method, path, body, session.AccessToken, ct, content);
+        }
+        catch (ApiException ex) when (ex.IsUnauthorized)
+        {
+            // The server stopped this token early (for example the roles changed). One new token, one more try. A 401
+            // means the server did nothing yet, so sending the same change again is safe.
+            var next = await RenewAsync(session, ct);
+            try
             {
-                // No point asking the server with a token that is known to be useless.
+                return await SendOnceAsync(method, path, body, next.AccessToken, ct, content);
+            }
+            catch (ApiException again) when (again.IsUnauthorized)
+            {
                 await ExpireAsync();
                 throw new ApiException(HttpStatusCode.Unauthorized, ErrorMessages.SessionExpired);
             }
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", session.AccessToken);
         }
+    }
+
+    private readonly SemaphoreSlim _renewing = new(1, 1);
+
+    /// <summary>
+    /// The next session after the given one. Screens load several things at once, so the first call that gets here
+    /// renews and the others wait and use its result. Without a connection the session is kept for later.
+    /// </summary>
+    private async Task<Session> RenewAsync(Session? old, CancellationToken ct)
+    {
+        await _renewing.WaitAsync(ct);
+        try
+        {
+            var current = await tokens.LoadAsync();
+            if (current is not null && current.AccessToken != old?.AccessToken && current.ExpiresAt > _time.GetUtcNow())
+                return current;   // someone else renewed it while we waited
+
+            if (current?.RefreshToken is { Length: > 0 } refresh)
+            {
+                try
+                {
+                    using var response = await SendOnceAsync(HttpMethod.Post, "api/auth/refresh", new RefreshRequest(refresh), null, ct, null);
+                    await KeepAsync(await ReadJsonAsync<LoginResponse>(response, ct));
+                    return (await tokens.LoadAsync())!;
+                }
+                catch (ApiException ex) when (ex.IsUnauthorized) { }   // too old, or signed out elsewhere
+            }
+
+            await ExpireAsync();
+            throw new ApiException(HttpStatusCode.Unauthorized, ErrorMessages.SessionExpired);
+        }
+        finally { _renewing.Release(); }
+    }
+
+    private async Task<HttpResponseMessage> SendOnceAsync(HttpMethod method, string path, object? body, string? accessToken,
+        CancellationToken ct, Func<HttpContent>? content)
+    {
+        using var request = new HttpRequestMessage(method, path);
+        if (content is not null) request.Content = content();
+        else if (body is not null) request.Content = JsonContent.Create(body, body.GetType(), options: Json);
+
+        if (accessToken is not null) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
 
         HttpResponseMessage response;
         try
@@ -171,11 +251,6 @@ public class ApiClient(HttpClient http, ITokenStore tokens, TimeProvider? time =
 
         using (response)
         {
-            if (response.StatusCode == HttpStatusCode.Unauthorized && authorize)
-            {
-                await ExpireAsync();
-                throw new ApiException(HttpStatusCode.Unauthorized, ErrorMessages.SessionExpired);
-            }
             throw await ReadErrorAsync(response, ct);
         }
     }

@@ -19,6 +19,25 @@ public class AppUser
     public DateTimeOffset? EmailConfirmedAt { get; set; }
     public DateTimeOffset? LastLoginAt { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
+
+    /// <summary>Written into every access token. Raising it by one makes all tokens given out before worthless.</summary>
+    public int TokenVersion { get; set; }
+}
+
+/// <summary>
+/// Lets the app get a new access token without asking for the password. Only the hash is stored. Each one works once:
+/// using it gives a new one. FamilyId ties together everything that came from the same sign-in.
+/// </summary>
+public class RefreshToken
+{
+    public long Id { get; set; }
+    public long UserId { get; set; }
+    public long ClubId { get; set; }
+    public Guid FamilyId { get; set; }
+    public string TokenHash { get; set; } = "";
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset ExpiresAt { get; set; }
+    public DateTimeOffset? UsedAt { get; set; }
 }
 
 public class ClubUserRole
