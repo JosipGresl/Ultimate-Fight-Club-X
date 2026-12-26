@@ -104,13 +104,13 @@ public class AuthRulesTests
     [InlineData(null, false)]
     [InlineData("", false)]
     [InlineData("123456789", false)]
-    [InlineData("1234567890", true)]
+    [InlineData("ten-chars!", true)]
     public void Password_minimum_length_is_10(string? password, bool ok) =>
         Assert.Equal(ok, PasswordRules.Validate(password) is null);
 
     [Fact] public void Password_maximum_length_is_128()
     {
-        Assert.Null(PasswordRules.Validate(new string('a', 128)));
+        Assert.Null(PasswordRules.Validate(string.Concat(Enumerable.Repeat("tramvaj ", 16))));
         Assert.NotNull(PasswordRules.Validate(new string('a', 129)));
     }
 }

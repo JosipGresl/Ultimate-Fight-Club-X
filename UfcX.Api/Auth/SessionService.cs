@@ -31,7 +31,7 @@ public class SessionService(UfcxDbContext db, TokenService tokens, TimeProvider 
         await db.SaveChangesAsync(ct);
 
         return new LoginResponse(access, expires,
-            new UserInfo(user.Id, user.Email, user.DisplayName, clubId, roles), refresh);
+            new UserInfo(user.Id, user.Email, user.DisplayName, clubId, roles), refresh, user.MustChangePassword);
     }
 
     /// <summary>The next pair for a refresh token, or null when the person has to sign in again.</summary>

@@ -145,6 +145,7 @@ app.UseExceptionHandler();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UsePasswordChangeGate();
 
 app.MapGet("/health", async (UfcxDbContext db) =>
     await db.Database.CanConnectAsync()

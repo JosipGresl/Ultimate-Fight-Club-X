@@ -22,6 +22,9 @@ public class AppUser
 
     /// <summary>Written into every access token. Raising it by one makes all tokens given out before worthless.</summary>
     public int TokenVersion { get; set; }
+
+    /// <summary>Set when someone else knows the password (an admin made it). Until it is changed nothing else works.</summary>
+    public bool MustChangePassword { get; set; }
 }
 
 /// <summary>

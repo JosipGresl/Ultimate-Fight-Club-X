@@ -26,6 +26,8 @@ public class TokenService(IOptions<JwtOptions> options, TimeProvider time)
             [AuthClaims.TokenVersion] = user.TokenVersion.ToString()
         };
 
+        if (user.MustChangePassword) claims[AuthClaims.MustChangePassword] = "true";
+
         var descriptor = new SecurityTokenDescriptor
         {
             Issuer = _options.Issuer,

@@ -64,7 +64,7 @@ public static class InvitationEndpoints
         if (!inviterRoles.Any(r => InvitePolicy.CanInvite(r, request.Role)))
             return Results.Forbid();
 
-        if (!MailAddress.TryCreate(request.Email, out var address) || address.Address != request.Email.Trim())
+        if (!MailAddress.TryCreate(request.Email, out var address) || address.Address != request.Email.Trim() || address.Address.Length > 320)
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["email"] = ["Neispravna e-pošta."] });
 
         var today = DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime);

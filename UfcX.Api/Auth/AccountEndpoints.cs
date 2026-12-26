@@ -58,6 +58,9 @@ public static class AccountEndpoints
         var user = await db.AppUsers.FirstOrDefaultAsync(u => u.Id == userId && u.IsActive);
         if (user is null) return Results.Unauthorized();
 
+        // Checked again with the address, which is only known now.
+        if (PasswordRules.Validate(request.NewPassword, user.Email) is { } weak) return Invalid("newPassword", weak);
+
         // A wrong current password is a 400, not a 401: a 401 would make the app think the sign-in ran out.
         if (!PasswordMatches(hasher, user, request.CurrentPassword!))
             return Invalid("currentPassword", "Trenutna lozinka nije točna.");
@@ -65,6 +68,7 @@ public static class AccountEndpoints
             return Invalid("newPassword", "Nova lozinka mora biti drugačija od trenutne.");
 
         user.PasswordHash = hasher.HashPassword(user, request.NewPassword!);
+        user.MustChangePassword = false;
         Audit(db, http, principal, time, "user.password_change", user.Id);
 
         // Whoever else was signed in with the old password is out. This phone gets new tokens, so the person who just
@@ -153,6 +157,7 @@ public static class AccountEndpoints
 
         var temporary = TemporaryPasswords.Generate();
         user!.PasswordHash = hasher.HashPassword(user, temporary);
+        user.MustChangePassword = true;   // the admin has seen this one
         Audit(db, http, principal, time, "user.password_reset", user.Id);
         await using (var tx = await db.Database.BeginTransactionAsync())
         {

@@ -58,12 +58,14 @@ public static class PasswordRules
     public const int MaxLength = 128;
 
     /// <summary>Returns an error message, or null when the password is acceptable.</summary>
-    public static string? Validate(string? password)
+    public static string? Validate(string? password, string? email = null)
     {
         if (string.IsNullOrEmpty(password) || password.Length < MinLength)
             return $"Lozinka mora imati najmanje {MinLength} znakova.";
         if (password.Length > MaxLength)
             return $"Lozinka smije imati najviše {MaxLength} znakova.";
+        if (WeakPasswords.IsWeak(password, email))
+            return "Ova lozinka je prečesta ili prelako pogodiva. Najbolje su tri-četiri nepovezane riječi.";
         return null;
     }
 }
