@@ -67,6 +67,8 @@
                         Style="{StaticResource DangerOutlineButton}" />
                 <Button Text="Vrati člana" Command="{Binding RejoinCommand}" IsVisible="{Binding CanRejoin}"
                         Style="{StaticResource PrimaryButton}" Margin="0,16,0,0" />
+                <Button Text="Obriši osobne podatke" Command="{Binding AnonymizeCommand}" IsVisible="{Binding CanAnonymize}"
+                        Style="{StaticResource DangerOutlineButton}" Margin="0,16,0,0" />
 
             </VerticalStackLayout>
         </ScrollView>

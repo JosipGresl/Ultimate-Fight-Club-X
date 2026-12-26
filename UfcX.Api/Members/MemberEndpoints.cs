@@ -65,7 +65,7 @@ public static class MemberEndpoints
 
     private static MemberDetail ToDetail(Member m, ClaimsPrincipal user) =>
         new(m.Id, m.FullName, m.DateOfBirth, m.JoinedOn, m.LeftOn, m.MembershipCategory,
-            MemberAccess.CanSeeOib(user.GetRoles()) ? m.Oib : null);
+            MemberAccess.CanSeeOib(user.GetRoles()) ? m.Oib : null, m.AnonymizedAt is not null);
 
     private static Dictionary<string, string[]> Validate(SaveMemberRequest r, DateOnly today)
     {
@@ -131,6 +131,8 @@ public static class MemberEndpoints
         var clubId = user.GetClubId();
         var member = await db.Members.FirstOrDefaultAsync(m => m.Id == id && m.ClubId == clubId);
         if (member is null) return Results.NotFound();
+        if (member.AnonymizedAt is not null)
+            return Results.Problem(title: "Podaci člana su anonimizirani i ne mogu se uređivati.", statusCode: StatusCodes.Status409Conflict);
 
         member.FullName = request.FullName.Trim();
         member.DateOfBirth = request.DateOfBirth;

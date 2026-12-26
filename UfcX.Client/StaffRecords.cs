@@ -44,6 +44,7 @@ public static class AuditTexts
         "consent.revoke" => "Povučena suglasnost",
         "member.create" => "Dodan član",
         "member.update" => "Izmjena podataka člana",
+        "member.anonymize" => "Podaci člana obrisani",
         "member.leave" => "Član napustio klub",
         "member.group_join" => "Član dodan u grupu",
         "member.group_leave" => "Član izašao iz grupe",
