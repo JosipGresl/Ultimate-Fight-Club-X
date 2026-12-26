@@ -33,6 +33,21 @@
                     </BindableLayout.ItemTemplate>
                 </VerticalStackLayout>
 
+                <Label Text="Računi s pristupom" Style="{StaticResource SectionTitle}" IsVisible="{Binding HasAccounts}" />
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Accounts}" Spacing="8" IsVisible="{Binding HasAccounts}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate>
+                            <Border StrokeShape="RoundRectangle 14" Padding="12" StrokeThickness="1">
+                                <VerticalStackLayout Spacing="4">
+                                    <Label Text="{Binding Title}" FontAttributes="Bold" />
+                                    <Label Style="{StaticResource MutedLabel}" Text="{Binding Detail}" />
+                                    <Button Style="{StaticResource DangerOutlineButton}" Text="Ukloni pristup" Clicked="OnRemoveAccount" />
+                                </VerticalStackLayout>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+
                 <Button Text="Dodaj u grupu" Command="{Binding AddToGroupCommand}" IsVisible="{Binding CanAddToGroup}" Margin="0,8,0,0" />
                 <Button Text="Dokumenti" Command="{Binding OpenDocumentsCommand}" Margin="0,16,0,0" />
                 <Button Text="Povijest dolazaka" Command="{Binding OpenAttendanceCommand}" />

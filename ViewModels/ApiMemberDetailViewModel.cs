@@ -16,6 +16,13 @@ public class MemberGroupItem
     public bool CanLeave { get; init; }
 }
 
+public class MemberAccountItem
+{
+    public MemberAccountInfo Account { get; init; } = null!;
+    public string Title { get; init; } = "";
+    public string Detail { get; init; } = "";
+}
+
 /// <summary>One member, with the groups they are in. Admins can edit, end the membership and change groups.</summary>
 public partial class ApiMemberDetailViewModel(ApiClient api, UserContext user, ServerSettings server) : ObservableObject, IQueryAttributable
 {
@@ -26,6 +33,9 @@ public partial class ApiMemberDetailViewModel(ApiClient api, UserContext user, S
 
     public ObservableCollection<MemberGroupItem> Groups { get; } = new();
 
+    /// <summary>The accounts that can see this member (filled in only for an admin).</summary>
+    public ObservableCollection<MemberAccountItem> Accounts { get; } = new();
+
     [ObservableProperty] private string fullName = "";
     [ObservableProperty] private string statusText = "";
     [ObservableProperty] private Color statusColor = Colors.Gray;
@@ -33,6 +43,7 @@ public partial class ApiMemberDetailViewModel(ApiClient api, UserContext user, S
     [ObservableProperty] private string dateOfBirthText = "";
     [ObservableProperty] private string oibText = "";
     [ObservableProperty] private bool noGroups;
+    [ObservableProperty] private bool hasAccounts;
     [ObservableProperty] private bool canEdit;
     [ObservableProperty] private bool canEnd;
     [ObservableProperty] private bool canRejoin;
@@ -104,6 +115,17 @@ public partial class ApiMemberDetailViewModel(ApiClient api, UserContext user, S
                 });
             }
             NoGroups = Groups.Count == 0;
+
+            Accounts.Clear();
+            if (user.IsAdmin)
+                foreach (var account in await api.GetMemberAccountsAsync(_memberId))
+                    Accounts.Add(new MemberAccountItem
+                    {
+                        Account = account,
+                        Title = account.DisplayName,
+                        Detail = MemberAccountTexts.Details(account)
+                    });
+            HasAccounts = Accounts.Count > 0;
         }
         catch (ApiException ex)
         {
@@ -210,7 +232,7 @@ public partial class ApiMemberDetailViewModel(ApiClient api, UserContext user, S
     {
         var confirm = await Shell.Current.DisplayAlert(
             "Završi članstvo",
-            $"Označiti da {FullName} više nije član? Povijest ostaje sačuvana.",
+            $"Označiti da {FullName} više nije član? Povijest ostaje sačuvana, izlazi iz svih grupa, a povezani računi gube pristup.",
             "Da", "Odustani");
         if (!confirm) return;
 
@@ -253,6 +275,16 @@ public partial class ApiMemberDetailViewModel(ApiClient api, UserContext user, S
         if (!confirm) return;
 
         await RunAsync(() => api.LeaveGroupAsync(item.GroupId, _memberId));
+    }
+
+    [RelayCommand]
+    private async Task RemoveAccountAsync(MemberAccountItem? item)
+    {
+        if (item is null) return;
+        if (!await Shell.Current.DisplayAlert("Ukloni pristup",
+                MemberAccountTexts.RemoveConfirm(item.Account, FullName), "Ukloni", "Odustani")) return;
+
+        await RunAsync(() => api.RemoveMemberAccountAsync(_memberId, item.Account.UserId));
     }
 
     /// <summary>Runs a change, shows what the server says if it refuses, and reloads the screen.</summary>

@@ -42,6 +42,7 @@ public static class AuditTexts
         "document.view" => "Otvoren dokument",
         "document.delete" => "Obrisan dokument",
         "consent.revoke" => "Povučena suglasnost",
+        "member.access_remove" => "Uklonjen pristup članu",
         "member.rejoin" => "Član vraćen u klub",
         "user.password_change" => "Promjena lozinke",
         "user.password_reset" => "Nova lozinka za račun",

@@ -31,15 +31,16 @@ public static class MemberEndpoints
         var clubId = user.GetClubId();
         var userId = user.GetUserId();
         var all = db.Members.Where(m => m.ClubId == clubId);
+        var links = MemberLinks.Active(db, clubId);
 
         return MemberAccess.ScopeFor(user.GetRoles()) switch
         {
             MemberScope.AllInClub => all,
-            MemberScope.TrainedGroups => all.Where(m => m.GroupMemberships.Any(gm =>
+            MemberScope.TrainedGroups => all.Where(m => m.LeftOn == null && m.GroupMemberships.Any(gm =>
                 gm.LeftOn == null &&
                 db.GroupTrainers.Any(t => t.ClubId == clubId && t.UserId == userId && t.GroupId == gm.GroupId))),
             MemberScope.LinkedOnly => all.Where(m =>
-                db.MemberUserLinks.Any(l => l.ClubId == clubId && l.UserId == userId && l.MemberId == m.Id)),
+                links.Any(l => l.UserId == userId && l.MemberId == m.Id)),
             _ => all.Where(_ => false)
         };
     }
@@ -158,6 +159,14 @@ public static class MemberEndpoints
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["leftOn"] = ["Datum odlaska ne može biti prije učlanjenja."] });
 
         member.LeftOn = leftOn;
+
+        // Leaving the club also closes the groups, so a trainer no longer sees the member. A group joined after the
+        // given day ends on the day it was joined: the database does not allow an end before the start.
+        var openGroups = await db.GroupMemberships
+            .Where(gm => gm.ClubId == clubId && gm.MemberId == id && gm.LeftOn == null).ToListAsync();
+        foreach (var gm in openGroups)
+            gm.LeftOn = leftOn < gm.JoinedOn ? gm.JoinedOn : leftOn;
+
         await db.SaveChangesAsync();
         return Results.Ok(ToDetail(member, user));
     }

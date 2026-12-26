@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using UfcX.Api.Data;
 using UfcX.Api.Domain;
+using UfcX.Api.Members;
 using UfcX.Core.Auth;
 
 namespace UfcX.Api.Auth;
@@ -144,8 +145,8 @@ public static class AuthEndpoints
             .Select(r => r.Role).ToListAsync();
         if (roles.Count == 0) return Results.Forbid();
 
-        var members = await db.MemberUserLinks
-            .Where(l => l.UserId == userId && l.ClubId == clubId)
+        var members = await MemberLinks.Active(db, clubId)
+            .Where(l => l.UserId == userId)
             .Join(db.Members, l => new { l.ClubId, l.MemberId }, m => new { m.ClubId, MemberId = m.Id },
                 (l, m) => new LinkedMember(m.Id, m.FullName, l.AccessAs))
             .ToListAsync();

@@ -209,7 +209,7 @@ public static class DocumentEndpoints
             .Where(c => c.ClubId == clubId && c.MemberId == memberId && c.Kind == requiredKind && c.RevokedOn == null)
             .Select(c => (DateOnly?)c.SignedOn).MaxAsync(ct);
 
-        var linked = await db.MemberUserLinks.AnyAsync(l => l.ClubId == clubId && l.MemberId == memberId && l.UserId == userId, ct);
+        var linked = await MemberLinks.IsLinkedAsync(db, clubId, memberId, userId, ct);
         var documents = new List<DocumentInfo>();
         if (DocumentAccess.CanViewFile(user.GetRoles(), linked))
             documents = await db.Set<Document>().AsNoTracking()
@@ -236,8 +236,7 @@ public static class DocumentEndpoints
             .FirstOrDefaultAsync(d => d.Id == documentId && d.ClubId == clubId && d.DeletedAt == null, ct);
         if (document is null) return Results.NotFound();
 
-        var linked = await db.MemberUserLinks.AnyAsync(
-            l => l.ClubId == clubId && l.MemberId == document.MemberId && l.UserId == userId, ct);
+        var linked = await MemberLinks.IsLinkedAsync(db, clubId, document.MemberId, userId, ct);
         // Not allowed looks exactly like not found.
         if (!DocumentAccess.CanViewFile(user.GetRoles(), linked)) return Results.NotFound();
 
