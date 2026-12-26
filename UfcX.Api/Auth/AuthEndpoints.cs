@@ -72,6 +72,7 @@ public static class AuthEndpoints
         if (verdict == PasswordVerificationResult.Failed || !user.IsActive)
         {
             throttle.Failed(email, address);
+            await RecordFailedLoginAsync(db, user.Id, http, time);
             return InvalidLogin();
         }
         throttle.Succeeded(email, address);
@@ -94,6 +95,22 @@ public static class AuthEndpoints
         user.LastLoginAt = time.GetUtcNow();   // saved together with the new sign-in
 
         return Results.Ok(await sessions.IssueAsync(user, clubId!.Value, clubRoles));
+    }
+
+    /// <summary>
+    /// A wrong password for a real account goes into the log of its club, so an admin sees that someone is trying. The
+    /// throttle keeps an attacker from filling the log. An address without an account is not written down anywhere.
+    /// </summary>
+    private static async Task RecordFailedLoginAsync(UfcxDbContext db, long userId, HttpContext http, TimeProvider time)
+    {
+        var clubIds = await db.ClubUserRoles.AsNoTracking().Where(r => r.UserId == userId).Select(r => r.ClubId).Distinct().ToListAsync();
+        foreach (var clubId in clubIds)
+            db.AuditLog.Add(new AuditLogEntry
+            {
+                ClubId = clubId, UserId = null, Action = "user.login_failed",   // nobody proved who they are
+                EntityType = "user", EntityId = userId, OccurredAt = time.GetUtcNow(), IpAddress = http.Connection.RemoteIpAddress
+            });
+        await db.SaveChangesAsync();
     }
 
     private static async Task<IResult> Refresh(RefreshRequest request, SessionService sessions, HttpContext http, CancellationToken ct)
@@ -191,6 +208,11 @@ public static class AuthEndpoints
                 {
                     ClubId = invitation.ClubId, MemberId = memberId, UserId = user.Id, AccessAs = invitation.Role
                 });
+            db.AuditLog.Add(new AuditLogEntry
+            {
+                ClubId = invitation.ClubId, UserId = user.Id, Action = "invitation.accept", EntityType = "invitation",
+                EntityId = invitation.Id, OccurredAt = now, IpAddress = http.Connection.RemoteIpAddress
+            });
             await db.SaveChangesAsync();
             await tx.CommitAsync();
         }

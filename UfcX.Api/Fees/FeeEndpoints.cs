@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using UfcX.Api.Audit;
 using UfcX.Api.Auth;
 using UfcX.Api.Data;
 using UfcX.Api.Domain;
@@ -74,7 +75,8 @@ public static class FeeEndpoints
     private static IResult OverlappingPlan() =>
         Problem("Postoji cjenik za isti broj sportova koji se preklapa u vremenu.", StatusCodes.Status409Conflict);
 
-    private static async Task<IResult> CreatePlan(CreateFeePlanRequest request, UfcxDbContext db, ClaimsPrincipal user)
+    private static async Task<IResult> CreatePlan(
+        CreateFeePlanRequest request, UfcxDbContext db, HttpContext http, ClaimsPrincipal user, TimeProvider time)
     {
         if (!FeeAccess.CanManage(user.GetRoles())) return Results.Forbid();
 
@@ -91,9 +93,16 @@ public static class FeeEndpoints
             Amount = amount, PeriodMonths = (short)months,
             ValidFrom = request.ValidFrom, ValidUntil = request.ValidUntil
         };
+        await using var tx = await db.Database.BeginTransactionAsync();
         db.FeePlans.Add(plan);
 
-        try { await db.SaveChangesAsync(); }
+        try
+        {
+            await db.SaveChangesAsync();   // the audit line needs the id
+            db.Audit(http, user, time, "fee_plan.create", "fee_plan", plan.Id);
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+        }
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.ExclusionViolation })
         { return OverlappingPlan(); }
 
@@ -104,7 +113,8 @@ public static class FeeEndpoints
     /// Changes a plan, also to end it (set ValidUntil). The currency stays as it was. Periods already issued keep the
     /// price they were issued at, because the price is copied into each period.
     /// </summary>
-    private static async Task<IResult> UpdatePlan(long planId, UpdateFeePlanRequest request, UfcxDbContext db, ClaimsPrincipal user)
+    private static async Task<IResult> UpdatePlan(
+        long planId, UpdateFeePlanRequest request, UfcxDbContext db, HttpContext http, ClaimsPrincipal user, TimeProvider time)
     {
         if (!FeeAccess.CanManage(user.GetRoles())) return Results.Forbid();
 
@@ -125,6 +135,7 @@ public static class FeeEndpoints
         plan.PeriodMonths = (short)months;
         plan.ValidFrom = request.ValidFrom;
         plan.ValidUntil = request.ValidUntil;
+        db.Audit(http, user, time, "fee_plan.update", "fee_plan", plan.Id);
 
         try { await db.SaveChangesAsync(); }
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.ExclusionViolation })
@@ -256,7 +267,7 @@ public static class FeeEndpoints
     }
 
     private static async Task<IResult> PayCash(
-        long periodId, UfcxDbContext db, ClaimsPrincipal user, TimeProvider time)
+        long periodId, UfcxDbContext db, HttpContext http, ClaimsPrincipal user, TimeProvider time)
     {
         if (!FeeAccess.CanManage(user.GetRoles())) return Results.Forbid();
 
@@ -288,6 +299,7 @@ public static class FeeEndpoints
             RecordedByUserId = user.GetUserId()
         });
         period.Status = PeriodStatus.Paid;
+        db.Audit(http, user, time, "payment.cash", "membership_period", period.Id);
 
         try
         {

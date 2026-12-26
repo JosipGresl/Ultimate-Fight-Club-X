@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using UfcX.Api.Audit;
 using UfcX.Api.Auth;
 using UfcX.Api.Data;
 using UfcX.Api.Domain;
@@ -142,7 +143,7 @@ public static class GroupMembershipEndpoints
     }
 
     private static async Task<IResult> JoinGroup(
-        long groupId, JoinGroupRequest request, UfcxDbContext db, ClaimsPrincipal user, TimeProvider time)
+        long groupId, JoinGroupRequest request, UfcxDbContext db, HttpContext http, ClaimsPrincipal user, TimeProvider time)
     {
         if (!GroupMembershipRules.CanManage(user.GetRoles())) return Results.Forbid();
 
@@ -164,6 +165,7 @@ public static class GroupMembershipEndpoints
             return Problem("Član je već u ovoj grupi.", StatusCodes.Status409Conflict);
 
         db.GroupMemberships.Add(new GroupMembership { ClubId = clubId, GroupId = groupId, MemberId = member.Id, JoinedOn = joinedOn });
+        db.Audit(http, user, time, "member.group_join", "member", member.Id);
 
         // The database also allows only one open membership per member and group, in case two requests race.
         try { await db.SaveChangesAsync(); }
@@ -175,7 +177,7 @@ public static class GroupMembershipEndpoints
     }
 
     private static async Task<IResult> LeaveGroup(
-        long groupId, long memberId, LeaveGroupRequest? request, UfcxDbContext db, ClaimsPrincipal user, TimeProvider time)
+        long groupId, long memberId, LeaveGroupRequest? request, UfcxDbContext db, HttpContext http, ClaimsPrincipal user, TimeProvider time)
     {
         if (!GroupMembershipRules.CanManage(user.GetRoles())) return Results.Forbid();
 
@@ -190,6 +192,7 @@ public static class GroupMembershipEndpoints
         if (dateError is not null) return Invalid("leftOn", dateError);
 
         membership.LeftOn = leftOn;
+        db.Audit(http, user, time, "member.group_leave", "member", memberId);
         await db.SaveChangesAsync();
         return Results.NoContent();
     }
@@ -226,7 +229,8 @@ public static class GroupMembershipEndpoints
     }
 
     /// <summary>Safe to repeat: assigning someone who already trains the group changes nothing.</summary>
-    private static async Task<IResult> AddTrainer(long groupId, long userId, UfcxDbContext db, ClaimsPrincipal user)
+    private static async Task<IResult> AddTrainer(
+        long groupId, long userId, UfcxDbContext db, HttpContext http, ClaimsPrincipal user, TimeProvider time)
     {
         if (!GroupMembershipRules.CanManage(user.GetRoles())) return Results.Forbid();
 
@@ -240,6 +244,7 @@ public static class GroupMembershipEndpoints
             return Results.NoContent();
 
         db.GroupTrainers.Add(new GroupTrainer { ClubId = clubId, GroupId = groupId, UserId = userId });
+        db.Audit(http, user, time, "group.trainer_add", "group", groupId);
         try { await db.SaveChangesAsync(); }
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         { /* assigned by a parallel request: the result is the same */ }
@@ -247,15 +252,22 @@ public static class GroupMembershipEndpoints
         return Results.NoContent();
     }
 
-    private static async Task<IResult> RemoveTrainer(long groupId, long userId, UfcxDbContext db, ClaimsPrincipal user)
+    private static async Task<IResult> RemoveTrainer(
+        long groupId, long userId, UfcxDbContext db, HttpContext http, ClaimsPrincipal user, TimeProvider time)
     {
         if (!GroupMembershipRules.CanManage(user.GetRoles())) return Results.Forbid();
 
         var clubId = user.GetClubId();
+        await using var tx = await db.Database.BeginTransactionAsync();
         var removed = await db.GroupTrainers
             .Where(t => t.ClubId == clubId && t.GroupId == groupId && t.UserId == userId)
             .ExecuteDeleteAsync();
-        return removed == 0 ? Results.NotFound() : Results.NoContent();
+        if (removed == 0) return Results.NotFound();
+
+        db.Audit(http, user, time, "group.trainer_remove", "group", groupId);
+        await db.SaveChangesAsync();
+        await tx.CommitAsync();
+        return Results.NoContent();
     }
 
     // ----- groups of one member -----------------------------------------------------------------
