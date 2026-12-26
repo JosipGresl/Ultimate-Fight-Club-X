@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using UfcX.Api;
 using UfcX.Api.Audit;
 using UfcX.Api.Auth;
 using UfcX.Api.Clubs;
@@ -94,16 +95,17 @@ builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     o.AddPolicy("auth", http => RateLimitPartition.GetFixedWindowLimiter(
-        http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        LoginThrottle.NormalizeAddress(http.Connection.RemoteIpAddress),
         _ => new FixedWindowRateLimiterOptions { PermitLimit = permits, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
     o.AddPolicy("refresh", http => RateLimitPartition.GetFixedWindowLimiter(
-        http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        LoginThrottle.NormalizeAddress(http.Connection.RemoteIpAddress),
         _ => new FixedWindowRateLimiterOptions { PermitLimit = permits * 12, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
 });
 
 builder.Services.Configure<StorageOptions>(builder.Configuration.GetSection(StorageOptions.Section));
 builder.Services.AddSingleton<IFileStore, LocalFileStore>();
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton(sp => new LoginThrottle(sp.GetRequiredService<TimeProvider>()));
 builder.Services.AddScoped<IPasswordHasher<AppUser>, PasswordHasher<AppUser>>();
 builder.Services.AddScoped<ReminderService>();
 
@@ -138,6 +140,7 @@ if (devSeed)
     await DevSeed.RunAsync(seedScope.ServiceProvider);
 }
 
+app.UseTrustedProxy();   // first: everything after it sees the caller's real address
 app.UseExceptionHandler();
 app.UseRateLimiter();
 app.UseAuthentication();
