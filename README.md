@@ -787,7 +787,7 @@ What the app gives them for it: only the data a membership needs, an audit log o
 
 ## Known limitations
 
-- Notices are shown in the app; push and e-mail are not sent yet. Invitation codes are sent by hand.
+- Notices are shown in the app and can be sent by e-mail (off until a mail server is set, see `docs/deployment.md`). Push is not sent yet.
 - No card payments: the code has a provider interface and a signed webhook, but no provider is connected.
 - No two-factor sign-in.
 - One server, no high availability.
@@ -802,7 +802,8 @@ What the app gives them for it: only the data a membership needs, an audit log o
 - [x] Unit and integration tests, CI, Docker deployment with encrypted backups
 - [ ] A running server for the club
 - [ ] Legal review of data protection
-- [ ] Push and e-mail notices
+- [x] E-mail notices and invitation codes
+- [ ] Push notices
 - [ ] Card payments with a real provider
 - [ ] Two-factor sign-in
 - [ ] Web client for iPhone users

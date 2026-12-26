@@ -20,6 +20,13 @@ x-api: &api
     Jwt__SigningKey: ${JWT_SIGNING_KEY:?set JWT_SIGNING_KEY in .env}
     Storage__EncryptionKey: ${SCAN_KEY:?set SCAN_KEY in .env}
     Proxy__TrustedNetworks: 172.30.0.0/24
+    # E-mail: off while EMAIL_MODE is empty
+    Email__Mode: ${EMAIL_MODE:-}
+    Email__Host: ${EMAIL_HOST:-smtp.gmail.com}
+    Email__Port: ${EMAIL_PORT:-587}
+    Email__User: ${EMAIL_USER:-}
+    Email__Password: ${EMAIL_PASSWORD:-}
+    Email__From: ${EMAIL_FROM:-}
   volumes:
     - files:/data/files
   read_only: true

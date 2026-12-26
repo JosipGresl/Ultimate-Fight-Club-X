@@ -2,10 +2,14 @@ using System.Net.Mail;
 using Microsoft.EntityFrameworkCore;
 using UfcX.Api.Data;
 using UfcX.Api.Domain;
+using UfcX.Api.Email;
 using UfcX.Api.Members;
 using UfcX.Core.Auth;
 
 namespace UfcX.Api.Auth;
+
+/// <summary>Only names the log category (a static class cannot be used for that).</summary>
+public sealed class InvitationMail;
 
 public static class InvitationEndpoints
 {
@@ -52,7 +56,7 @@ public static class InvitationEndpoints
     /// </summary>
     private static async Task<IResult> Create(
         CreateInvitationRequest request, System.Security.Claims.ClaimsPrincipal principal,
-        UfcxDbContext db, HttpContext http, TimeProvider time)
+        UfcxDbContext db, HttpContext http, TimeProvider time, IEmailSender email, ILogger<InvitationMail> log)
     {
         var clubId = principal.GetClubId();
         var userId = principal.GetUserId();
@@ -108,8 +112,10 @@ public static class InvitationEndpoints
 
         http.Response.Headers.CacheControl = "no-store";
         // For a request the token made above is thrown away: its hash only fills the required column.
+        // Only an approved invitation has a code anyone may use.
+        var sent = approved && await InvitationEmail.TrySendAsync(email, log, invitation.Email, token, invitation.ExpiresAt);
         return Results.Created($"/api/invitations/{invitation.Id}",
-            new CreateInvitationResponse(invitation.Id, approved ? token : null, invitation.ExpiresAt, NeedsApproval: !approved));
+            new CreateInvitationResponse(invitation.Id, approved ? token : null, invitation.ExpiresAt, NeedsApproval: !approved, EmailSent: sent));
     }
 
     /// <summary>
@@ -117,7 +123,8 @@ public static class InvitationEndpoints
     /// to the person. The seven days start now, so a request that waited a while is still useful.
     /// </summary>
     private static async Task<IResult> Approve(
-        long id, System.Security.Claims.ClaimsPrincipal principal, UfcxDbContext db, HttpContext http, TimeProvider time)
+        long id, System.Security.Claims.ClaimsPrincipal principal, UfcxDbContext db, HttpContext http, TimeProvider time,
+        IEmailSender email, ILogger<InvitationMail> log)
     {
         var clubId = principal.GetClubId();
         var userId = principal.GetUserId();
@@ -157,7 +164,8 @@ public static class InvitationEndpoints
         await tx.CommitAsync();
 
         http.Response.Headers.CacheControl = "no-store";
-        return Results.Ok(new CreateInvitationResponse(id, token, expires));
+        var sent = await InvitationEmail.TrySendAsync(email, log, invitation.Email, token, expires);
+        return Results.Ok(new CreateInvitationResponse(id, token, expires, EmailSent: sent));
     }
 
     /// <summary>
