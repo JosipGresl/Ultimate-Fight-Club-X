@@ -1,6 +1,6 @@
 # Database model (v2)
 
-The multi-user version of Ultimate Fight Club X keeps its data in **PostgreSQL**, created from **EF Core migrations** (`UfcX.Api/Data/Migrations`). It has 26 tables and one view. [`schema.sql`](schema.sql) is the readable reference of the same design and [`demo-data.sql`](demo-data.sql) loads a small fictional club to try it out.
+The multi-user version of Ultimate Fight Club X keeps its data in **PostgreSQL**, created from **EF Core migrations** (`UfcX.Api/Data/Migrations`). It has 27 tables and one view. [`schema.sql`](schema.sql) is the readable reference of the same design and [`demo-data.sql`](demo-data.sql) loads a small fictional club to try it out.
 
 The database enforces as many rules as it reasonably can (overlapping memberships, payment amounts, scans that belong to another member, ...), and a regression suite of 152 checks proves it. The suite runs in CI on every Pull Request. See [Integrity checks](#integrity-checks).
 
