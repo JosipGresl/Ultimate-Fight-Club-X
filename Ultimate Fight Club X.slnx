@@ -4,5 +4,7 @@
   <Project Path="UfcX.Client/UfcX.Client.csproj" />
   <Project Path="UfcX.Core/UfcX.Core.csproj" />
   <Project Path="UfcX.Tests/UfcX.Tests.csproj" />
-  <Project Path="Ultimate Fight Club X.csproj" />
+  <Project Path="Ultimate Fight Club X.csproj">
+    <Deploy Solution="Debug|*" />
+  </Project>
 </Solution>
