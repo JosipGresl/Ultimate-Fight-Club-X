@@ -139,6 +139,8 @@ var app = builder.Build();
 if (AdminCommands.IsCommand(args))
     return await AdminCommands.RunAsync(args, app.Services, Console.Out);
 
+app.Services.GetRequiredService<IFileStore>();   // a missing or wrong key stops the server now, not at the first upload
+
 if (devSeed)
 {
     using var seedScope = app.Services.CreateScope();
