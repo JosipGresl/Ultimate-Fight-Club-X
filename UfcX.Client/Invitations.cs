@@ -107,7 +107,7 @@ public static class InvitationTexts
     /// <summary>What the person receives: where to get the app, the server's address and the code.</summary>
     public static string ShareMessage(string serverAddress, string token, DateTimeOffset expiresAt, TimeZoneInfo zone) =>
         "Pozivnica za aplikaciju Ultimate Fight Club X.\n\n" +
-        "1. Instaliraj aplikaciju i na prijavi odaberi \"Imam pozivnicu\".\n" +
+        "1. Instaliraj aplikaciju i na prijavi odaberi \"Imam pozivnicu\". Ako si već prijavljen, prvo se odjavi.\n" +
         $"2. Adresa poslužitelja: {serverAddress}\n" +
         $"3. Kod pozivnice: {token}\n\n" +
         $"Kod vrijedi do {ExpiresText(expiresAt, zone)} i može se upotrijebiti samo jednom. Nemoj ga dijeliti s drugima.";

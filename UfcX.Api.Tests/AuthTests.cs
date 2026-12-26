@@ -328,13 +328,72 @@ public class AuthTests(ApiFixture fixture)
     }
 
     [Fact]
-    public async Task An_e_mail_that_already_has_an_account_cannot_accept_another_invitation()
+    public async Task An_e_mail_that_already_has_an_account_needs_the_password_of_that_account()
     {
         var (client, _) = await SignInAsAdminAsync();
-        var invitation = await InviteSucceedsAsync(client, ApiFixture.AdminEmail, ClubRoles.Trainer);
+        var email = NewEmail();
+        await fixture.AddUserAsync(email, Password, ClubRoles.Member);
+        var invitation = await InviteSucceedsAsync(client, email, ClubRoles.Trainer);
 
-        var response = await AcceptAsync(invitation.Token!);
+        var stranger = await AcceptAsync(invitation.Token!, password: "a-password-of-a-stranger");
+        Assert.Equal(HttpStatusCode.BadRequest, stranger.StatusCode);
+        Assert.True((await ReadJsonAsync(stranger)).GetProperty("errors").TryGetProperty("password", out _));
+        Assert.Equal(new[] { ClubRoles.Member }, (await SignInAsync(email)).Login.User.Roles.ToArray());
 
-        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await AcceptAsync(invitation.Token!)).StatusCode);
+        Assert.Equal(new[] { ClubRoles.Member, ClubRoles.Trainer }, (await SignInAsync(email)).Login.User.Roles.Order().ToArray());
+        Assert.Equal(HttpStatusCode.BadRequest, (await AcceptAsync(invitation.Token!)).StatusCode);   // used up
+    }
+
+    [Fact]
+    public async Task A_parent_adds_a_second_child_to_the_same_account()
+    {
+        var (client, _) = await SignInAsAdminAsync();
+        var born = DateOnly.FromDateTime(DateTime.UtcNow).AddYears(-9);
+        var first = await fixture.AddMemberAsync("First Child", born);
+        var second = await fixture.AddMemberAsync("Second Child", born);
+        var email = NewEmail();
+        Assert.Equal(HttpStatusCode.Created, (await AcceptAsync((await InviteSucceedsAsync(client, email, ClubRoles.Guardian, first)).Token!)).StatusCode);
+        var again = await InviteSucceedsAsync(client, email.ToUpperInvariant(), ClubRoles.Guardian, second);
+
+        var response = await AcceptAsync(again.Token!, displayName: "");   // the name of the account stays as it was
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var (parent, _) = await SignInAsync(email);
+        var me = await parent.GetFromJsonAsync<MeResponse>("/api/me");
+        Assert.Equal("New Person", me!.DisplayName);
+        Assert.Equal(new[] { first, second }, me.Members.Select(m => m.MemberId).Order().ToArray());
+    }
+
+    [Fact]
+    public async Task A_deactivated_account_cannot_come_back_with_an_invitation()
+    {
+        var (client, _) = await SignInAsAdminAsync();
+        var email = NewEmail();
+        await fixture.AddUserAsync(email, Password, ClubRoles.Member, isActive: false);
+        var invitation = await InviteSucceedsAsync(client, email, ClubRoles.Trainer);
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await AcceptAsync(invitation.Token!)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await fixture.CreateClient().PostAsJsonAsync(
+            "/api/auth/login", new LoginRequest(email, Password, null))).StatusCode);
+    }
+
+    [Fact]
+    public async Task An_account_of_another_club_is_not_joined_to_this_one()
+    {
+        var (client, _) = await SignInAsAdminAsync();
+        var otherClub = await fixture.WithDbAsync(async db =>
+        {
+            var club = new Club { Name = $"Club {Guid.NewGuid():N}" };
+            db.Clubs.Add(club);
+            await db.SaveChangesAsync();
+            return club.Id;
+        });
+        var email = NewEmail();
+        await fixture.AddUserInClubAsync(email, Password, ClubRoles.Member, otherClub);
+        var invitation = await InviteSucceedsAsync(client, email, ClubRoles.Trainer);
+
+        Assert.Equal(HttpStatusCode.Conflict, (await AcceptAsync(invitation.Token!)).StatusCode);
+        await SignInAsync(email);
     }
 }
