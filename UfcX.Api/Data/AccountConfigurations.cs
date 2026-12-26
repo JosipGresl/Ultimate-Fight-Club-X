@@ -88,6 +88,7 @@ public class InvitationConfiguration : IEntityTypeConfiguration<Invitation>
             t.HasCheckConstraint("ck_invitations_member_matches_role", "(role IN ('member','guardian')) = (member_id IS NOT NULL)");
             t.HasCheckConstraint("ck_invitations_expires_after_created", "expires_at > created_at");
             t.HasCheckConstraint("ck_invitations_accepted_pair", "(accepted_at IS NULL) = (accepted_user_id IS NULL)");
+            t.HasCheckConstraint("ck_invitations_approved_pair", "(approved_at IS NULL) = (approved_by_user_id IS NULL)");
         });
 
         b.HasKey(x => x.Id);
@@ -101,6 +102,7 @@ public class InvitationConfiguration : IEntityTypeConfiguration<Invitation>
         b.HasOne<Club>().WithMany().HasForeignKey(x => x.ClubId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<AppUser>().WithMany().HasForeignKey(x => x.InvitedByUserId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<AppUser>().WithMany().HasForeignKey(x => x.AcceptedUserId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<AppUser>().WithMany().HasForeignKey(x => x.ApprovedByUserId).OnDelete(DeleteBehavior.Restrict);
         // The composite foreign key (club_id, member_id) -> members is added in the migration,
         // because member_id is optional.
     }

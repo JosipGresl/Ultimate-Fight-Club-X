@@ -4,8 +4,11 @@ namespace UfcX.Client;
 
 public record InviteRequest(string Email, string Role, long? MemberId);
 
-/// <summary>The token is returned only once, here; the server keeps just its hash.</summary>
-public record InvitationCreated(long Id, string Token, DateTimeOffset ExpiresAt);
+/// <summary>
+/// The token is returned only once, here; the server keeps just its hash. A trainer gets no token: an admin has to
+/// approve the invitation first (NeedsApproval), and the admin gets the code.
+/// </summary>
+public record InvitationCreated(long Id, string? Token, DateTimeOffset ExpiresAt, bool NeedsApproval = false);
 
 public record AcceptInviteRequest(string Token, string Password, string DisplayName);
 
@@ -18,6 +21,10 @@ public static class InvitationsApi
     public static Task<InvitationCreated> InviteAsync(this ApiClient api, string email, string role, long memberId,
         CancellationToken ct = default) =>
         api.PostAsync<InvitationCreated>("api/invitations", new InviteRequest(email.Trim(), role, memberId), ct);
+
+    /// <summary>An admin approves an invitation a trainer asked for and gets the code to send to the person.</summary>
+    public static Task<InvitationCreated> ApproveInvitationAsync(this ApiClient api, long invitationId, CancellationToken ct = default) =>
+        api.PostAsync<InvitationCreated>($"api/invitations/{invitationId}/approve", null, ct);
 
     /// <summary>An admin invites a new trainer. A trainer belongs to the club, not to one member, so there is no member.</summary>
     public static Task<InvitationCreated> InviteTrainerAsync(this ApiClient api, string email, CancellationToken ct = default) =>
@@ -92,6 +99,10 @@ public static class InvitationTexts
 
     public static string ExpiresText(DateTimeOffset expiresAt, TimeZoneInfo zone) =>
         ProfileTexts.Date(DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(expiresAt, zone).DateTime));
+
+    /// <summary>What a trainer reads after asking for an invitation.</summary>
+    public static string WaitsForApproval(string email) =>
+        $"Zahtjev za {email.Trim()} je poslan. Administrator ga mora odobriti (Više → Pozivnice) i on osobi šalje kod.";
 
     /// <summary>What the person receives: where to get the app, the server's address and the code.</summary>
     public static string ShareMessage(string serverAddress, string token, DateTimeOffset expiresAt, TimeZoneInfo zone) =>

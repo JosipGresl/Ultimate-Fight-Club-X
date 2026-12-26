@@ -168,10 +168,14 @@ CREATE TABLE invitations (
     expires_at TIMESTAMPTZ NOT NULL,
     accepted_at TIMESTAMPTZ,
     accepted_user_id BIGINT REFERENCES app_users(id),
+    -- NULL: a trainer asked for it and no admin has approved it yet (no code exists)
+    approved_at TIMESTAMPTZ,
+    approved_by_user_id BIGINT REFERENCES app_users(id),
     FOREIGN KEY (club_id, member_id) REFERENCES members(club_id, id) ON DELETE CASCADE,
     CHECK ((role IN ('member','guardian')) = (member_id IS NOT NULL)),
     CHECK (expires_at > created_at),
-    CHECK ((accepted_at IS NULL) = (accepted_user_id IS NULL))
+    CHECK ((accepted_at IS NULL) = (accepted_user_id IS NULL)),
+    CHECK ((approved_at IS NULL) = (approved_by_user_id IS NULL))
 );
 
 -- ---------------------------------------------------------------------------

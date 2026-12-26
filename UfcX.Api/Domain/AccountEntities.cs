@@ -66,6 +66,12 @@ public class Invitation
     public DateTimeOffset ExpiresAt { get; set; }
     public DateTimeOffset? AcceptedAt { get; set; }
     public long? AcceptedUserId { get; set; }
+
+    /// <summary>
+    /// When an admin approved it. Null means a trainer only asked for it: nobody has a code yet.
+    /// </summary>
+    public DateTimeOffset? ApprovedAt { get; set; }
+    public long? ApprovedByUserId { get; set; }
 }
 
 public class TrainingSession

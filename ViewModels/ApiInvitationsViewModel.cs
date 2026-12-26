@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using UfcX.Client;
+using Ultimate_Fight_Club_X.Services;
 
 namespace Ultimate_Fight_Club_X.ViewModels;
 
@@ -15,8 +16,11 @@ public class InvitationRowItem
     public Color StateColor { get; init; } = Colors.Gray;
 }
 
-/// <summary>The invitations that were sent: who is still waiting, and taking one back. An admin sees all of them, a trainer their own.</summary>
-public partial class ApiInvitationsViewModel(ApiClient api) : ObservableObject
+/// <summary>
+/// The invitations that were sent: who is still waiting, taking one back, and (admin) approving what a trainer asked for.
+/// An admin sees all of them, a trainer their own.
+/// </summary>
+public partial class ApiInvitationsViewModel(ApiClient api, UserContext user, ServerSettings server) : ObservableObject
 {
     private readonly TimeZoneInfo _zone = TimeZoneInfo.Local;
 
@@ -32,7 +36,7 @@ public partial class ApiInvitationsViewModel(ApiClient api) : ObservableObject
 
     partial void OnSelectedChanged(InvitationRowItem? value)
     {
-        if (value is not null) _ = RevokeAsync(value);
+        if (value is not null) _ = OpenAsync(value);
     }
 
     [RelayCommand]
@@ -60,10 +64,17 @@ public partial class ApiInvitationsViewModel(ApiClient api) : ObservableObject
         finally { IsRefreshing = false; }
     }
 
-    private async Task RevokeAsync(InvitationRowItem row)
+    private async Task OpenAsync(InvitationRowItem row)
     {
         try
         {
+            if (AccountTexts.CanApprove(user.IsAdmin, row.Invitation))
+            {
+                var choice = await Shell.Current.DisplayActionSheet(row.Title, "Odustani", null, ApproveAction, RejectAction);
+                if (choice == ApproveAction) { await ApproveAsync(row); return; }
+                if (choice != RejectAction) return;
+            }
+
             if (!AccountTexts.CanRevoke(row.Invitation))
             {
                 await Shell.Current.DisplayAlert(row.Title, "Pozivnica je već iskorištena pa se ne može povući.", "U redu");
@@ -79,5 +90,24 @@ public partial class ApiInvitationsViewModel(ApiClient api) : ObservableObject
         }
         catch (ApiException ex) { ErrorMessage = ex.Message; }
         finally { Selected = null; }   // so the same row can be tapped again
+    }
+
+    private const string ApproveAction = "Odobri i pošalji kod";
+    private const string RejectAction = "Odbij";
+
+    /// <summary>Approves and hands the code to the phone's share sheet. The code cannot be shown again later.</summary>
+    private async Task ApproveAsync(InvitationRowItem row)
+    {
+        if (!await Shell.Current.DisplayAlert("Odobriti pozivnicu", AccountTexts.ApproveConfirm(row.Invitation), "Odobri", "Odustani"))
+            return;
+
+        ErrorMessage = "";
+        var approved = await api.ApproveInvitationAsync(row.Invitation.Id);
+        var message = InvitationTexts.ShareMessage(server.Text, approved.Token ?? "", approved.ExpiresAt, TimeZoneInfo.Local);
+        await Clipboard.Default.SetTextAsync(message);   // a copy, in case the share sheet is closed by mistake
+        await LoadAsync();
+        await Shell.Current.DisplayAlert("Pozivnica je odobrena",
+            $"Poruka s kodom je kopirana. Pošalji je na {row.Invitation.Email}. Kod se ne može ponovno prikazati.", "Pošalji");
+        await Share.Default.RequestAsync(new ShareTextRequest { Title = "Pozivnica", Text = message });
     }
 }

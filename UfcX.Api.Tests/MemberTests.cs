@@ -258,7 +258,7 @@ public class MemberTests(ApiFixture fixture)
         var invitation = await (await admin.PostAsJsonAsync("/api/invitations",
             new CreateInvitationRequest(email, ClubRoles.Member, own.Id))).Content.ReadFromJsonAsync<CreateInvitationResponse>();
         var accepted = await fixture.CreateClient().PostAsJsonAsync("/api/auth/accept-invitation",
-            new AcceptInvitationRequest(invitation!.Token, Password, "Linked Member"));
+            new AcceptInvitationRequest(invitation!.Token!, Password, "Linked Member"));
         Assert.Equal(HttpStatusCode.Created, accepted.StatusCode);
         var client = await SignInAsync(email);
 

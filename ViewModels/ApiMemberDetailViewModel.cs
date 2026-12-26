@@ -147,6 +147,13 @@ public partial class ApiMemberDetailViewModel(ApiClient api, UserContext user, S
         try
         {
             var created = await api.InviteAsync(email, role, _memberId);
+            if (created.Token is null)
+            {
+                HideInvite();   // a code from an earlier invitation must not stay on screen
+                await Shell.Current.DisplayAlert("Čeka odobrenje", InvitationTexts.WaitsForApproval(email), "U redu");
+                return;
+            }
+
             InviteCode = created.Token;
             _inviteMessage = InvitationTexts.ShareMessage(server.Text, created.Token, created.ExpiresAt, TimeZoneInfo.Local);
             _inviteInfo = $"Pozivnica za {email.Trim()} vrijedi do {InvitationTexts.ExpiresText(created.ExpiresAt, TimeZoneInfo.Local)}. " +

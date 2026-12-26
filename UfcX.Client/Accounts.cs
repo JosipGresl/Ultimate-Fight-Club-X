@@ -46,6 +46,7 @@ public static class AccountTexts
     public const string ActionDeactivate = "Deaktiviraj račun";
     public const string ActionActivate = "Aktiviraj račun";
 
+    public const string StateAwaitingApproval = "awaiting_approval";
     public const string StatePending = "pending";
     public const string StateAccepted = "accepted";
     public const string StateExpired = "expired";
@@ -124,6 +125,7 @@ public static class AccountTexts
 
     public static string InvitationState(InvitationInfo invitation, TimeZoneInfo zone) => invitation.State switch
     {
+        StateAwaitingApproval => "Čeka odobrenje administratora",
         StatePending => $"Čeka prihvaćanje, vrijedi do {InvitationTexts.ExpiresText(invitation.ExpiresAt, zone)}",
         StateAccepted => "Prihvaćena",
         StateExpired => $"Istekla {InvitationTexts.ExpiresText(invitation.ExpiresAt, zone)}",
@@ -132,6 +134,7 @@ public static class AccountTexts
 
     public static Tone InvitationTone(InvitationInfo invitation) => invitation.State switch
     {
+        StateAwaitingApproval => Tone.Bad,
         StatePending => Tone.Warning,
         StateAccepted => Tone.Good,
         _ => Tone.Neutral
@@ -139,6 +142,15 @@ public static class AccountTexts
 
     /// <summary>An invitation that was used cannot be taken back; a waiting or an expired one can.</summary>
     public static bool CanRevoke(InvitationInfo invitation) => invitation.State != StateAccepted;
+
+    /// <summary>Only an admin approves, and only what is still waiting for it.</summary>
+    public static bool CanApprove(bool isAdmin, InvitationInfo invitation) => isAdmin && invitation.State == StateAwaitingApproval;
+
+    /// <summary>The admin must check the address: whoever owns it will see the member's data and scans.</summary>
+    public static string ApproveConfirm(InvitationInfo invitation) =>
+        $"{invitation.InvitedBy ?? "Trener"} traži pristup:\n\n{invitation.Email}\n{RoleLabel(invitation.Role)}" +
+        (string.IsNullOrWhiteSpace(invitation.MemberName) ? "" : $" za člana {invitation.MemberName}") +
+        "\n\nTa osoba će vidjeti podatke i liječničke skenove člana. Provjeri s članom ili roditeljem da je adresa njihova.";
 
     public static string RevokeConfirm(InvitationInfo invitation) =>
         $"Povući pozivnicu za {invitation.Email}? Kôd koji je poslan više neće raditi.";

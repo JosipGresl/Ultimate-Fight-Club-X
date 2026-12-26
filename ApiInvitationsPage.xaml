@@ -6,7 +6,7 @@
 
     <Grid RowDefinitions="Auto,Auto,Auto,*" Margin="16" RowSpacing="8">
 
-        <Label Style="{StaticResource MutedLabel}" Grid.Row="0" Text="Dodirni pozivnicu da je povučeš. Kôd se ne može ponovno prikazati; ako se izgubi, povuci pozivnicu i pošalji novu." />
+        <Label Style="{StaticResource MutedLabel}" Grid.Row="0" Text="Dodirni pozivnicu da je odobriš ili povučeš. Kôd se ne može ponovno prikazati; ako se izgubi, povuci pozivnicu i pošalji novu." />
 
         <HorizontalStackLayout Grid.Row="1" Spacing="8">
             <Switch IsToggled="{Binding ShowClosed}" />

@@ -182,8 +182,8 @@ public class AuthTests(ApiFixture fixture)
 
         var stored = await fixture.WithDbAsync(db => db.Invitations.FirstOrDefaultAsync(i => i.Id == invitation.Id));
         Assert.NotNull(stored);
-        Assert.Equal(InvitationTokens.Hash(invitation.Token), stored!.TokenHash);
-        Assert.NotEqual(invitation.Token, stored.TokenHash);
+        Assert.Equal(InvitationTokens.Hash(invitation.Token!), stored!.TokenHash);
+        Assert.NotEqual(invitation.Token!, stored.TokenHash);
     }
 
     [Fact]
@@ -192,7 +192,7 @@ public class AuthTests(ApiFixture fixture)
         var (adminClient, _) = await SignInAsAdminAsync();
         var trainerEmail = NewEmail();
         var trainerInvitation = await InviteSucceedsAsync(adminClient, trainerEmail, ClubRoles.Trainer);
-        Assert.Equal(HttpStatusCode.Created, (await AcceptAsync(trainerInvitation.Token)).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await AcceptAsync(trainerInvitation.Token!)).StatusCode);
         var (trainerClient, trainerLogin) = await SignInAsync(trainerEmail);
         var memberId = await fixture.AddMemberAsync("Member For Trainer", new DateOnly(1995, 5, 5));
         await PutMemberInTrainersGroupAsync(trainerLogin.User.Id, memberId);
@@ -208,7 +208,7 @@ public class AuthTests(ApiFixture fixture)
         var (adminClient, _) = await SignInAsAdminAsync();
         var trainerEmail = NewEmail();
         var trainerInvitation = await InviteSucceedsAsync(adminClient, trainerEmail, ClubRoles.Trainer);
-        Assert.Equal(HttpStatusCode.Created, (await AcceptAsync(trainerInvitation.Token)).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await AcceptAsync(trainerInvitation.Token!)).StatusCode);
         var (trainerClient, _) = await SignInAsync(trainerEmail);
         var outsider = await fixture.AddMemberAsync("Not In Any Group", new DateOnly(1995, 5, 5));
 
@@ -254,8 +254,8 @@ public class AuthTests(ApiFixture fixture)
         var email = NewEmail();
         var invitation = await InviteSucceedsAsync(client, email, ClubRoles.Trainer);
 
-        var first = await AcceptAsync(invitation.Token);
-        var second = await AcceptAsync(invitation.Token);
+        var first = await AcceptAsync(invitation.Token!);
+        var second = await AcceptAsync(invitation.Token!);
         var (_, login) = await SignInAsync(email);
 
         Assert.Equal(HttpStatusCode.Created, first.StatusCode);
@@ -271,7 +271,7 @@ public class AuthTests(ApiFixture fixture)
         var email = NewEmail();
         var invitation = await InviteSucceedsAsync(adminClient, email, ClubRoles.Member, memberId);
 
-        Assert.Equal(HttpStatusCode.Created, (await AcceptAsync(invitation.Token)).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await AcceptAsync(invitation.Token!)).StatusCode);
         var (client, _) = await SignInAsync(email);
         var me = await client.GetFromJsonAsync<MeResponse>("/api/me");
 
@@ -295,7 +295,9 @@ public class AuthTests(ApiFixture fixture)
                 TokenHash = hash,
                 InvitedByUserId = fixture.AdminUserId,
                 CreatedAt = DateTimeOffset.UtcNow.AddDays(-9),
-                ExpiresAt = DateTimeOffset.UtcNow.AddDays(-2)
+                ExpiresAt = DateTimeOffset.UtcNow.AddDays(-2),
+                ApprovedAt = DateTimeOffset.UtcNow.AddDays(-9),   // approved, so only the expiry can be the reason
+                ApprovedByUserId = fixture.AdminUserId
             });
             await db.SaveChangesAsync();
         });
@@ -319,7 +321,7 @@ public class AuthTests(ApiFixture fixture)
         var (client, _) = await SignInAsAdminAsync();
         var invitation = await InviteSucceedsAsync(client, NewEmail(), ClubRoles.Trainer);
 
-        var response = await AcceptAsync(invitation.Token, password: "short");
+        var response = await AcceptAsync(invitation.Token!, password: "short");
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.True((await ReadJsonAsync(response)).GetProperty("errors").TryGetProperty("password", out _));
@@ -331,7 +333,7 @@ public class AuthTests(ApiFixture fixture)
         var (client, _) = await SignInAsAdminAsync();
         var invitation = await InviteSucceedsAsync(client, ApiFixture.AdminEmail, ClubRoles.Trainer);
 
-        var response = await AcceptAsync(invitation.Token);
+        var response = await AcceptAsync(invitation.Token!);
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
     }

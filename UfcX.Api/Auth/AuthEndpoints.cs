@@ -84,7 +84,8 @@ public static class AuthEndpoints
 
         var hash = InvitationTokens.Hash(request.Token ?? "");
         var invitation = await db.Invitations.AsNoTracking().FirstOrDefaultAsync(i => i.TokenHash == hash);
-        if (invitation is null) return Refused();
+        // Not approved: no code was ever given out for it, so this cannot normally happen. The lock stays anyway.
+        if (invitation is null || invitation.ApprovedAt is null) return Refused();
 
         var now = time.GetUtcNow();
         if (InvitationRules.Check(now, invitation.ExpiresAt, invitation.AcceptedAt) != InvitationState.Usable)
@@ -107,7 +108,7 @@ public static class AuthEndpoints
             // Atomic claim: only one concurrent request can flip AcceptedAt from null. The database
             // requires accepted_at and accepted_user_id to be set together, so both are set at once.
             var claimed = await db.Invitations
-                .Where(i => i.Id == invitation.Id && i.AcceptedAt == null && i.ExpiresAt > now)
+                .Where(i => i.Id == invitation.Id && i.TokenHash == hash && i.ApprovedAt != null && i.AcceptedAt == null && i.ExpiresAt > now)
                 .ExecuteUpdateAsync(s => s
                     .SetProperty(i => i.AcceptedAt, now)
                     .SetProperty(i => i.AcceptedUserId, user.Id));

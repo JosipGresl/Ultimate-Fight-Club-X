@@ -8,8 +8,11 @@ public record AcceptInvitationRequest(string Token, string Password, string Disp
 public record AcceptInvitationResponse(long UserId, string Email);
 
 public record CreateInvitationRequest(string Email, string Role, long? MemberId);
-/// <summary>The token is returned once, here. Only its hash is stored.</summary>
-public record CreateInvitationResponse(long Id, string Token, DateTimeOffset ExpiresAt);
+/// <summary>
+/// The token is returned once, here. Only its hash is stored. It is null (and NeedsApproval is true) when a trainer
+/// made the invitation: the code is created when an admin approves it, and only the admin gets it.
+/// </summary>
+public record CreateInvitationResponse(long Id, string? Token, DateTimeOffset ExpiresAt, bool NeedsApproval = false);
 
 public record LinkedMember(long MemberId, string FullName, string AccessAs);
 public record MeResponse(long UserId, string Email, string DisplayName, long ClubId,
