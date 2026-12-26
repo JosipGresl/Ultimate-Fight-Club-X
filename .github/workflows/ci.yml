@@ -21,17 +21,24 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      - name: Restore
-        run: dotnet restore UfcX.Tests/UfcX.Tests.csproj
+      - name: Restore (exact versions from the lock files)
+        run: |
+          dotnet restore UfcX.Tests/UfcX.Tests.csproj --locked-mode
+          dotnet restore UfcX.Api.Tests/UfcX.Api.Tests.csproj --locked-mode
+
+      - name: Known vulnerabilities in packages
+        run: |
+          dotnet list UfcX.Api/UfcX.Api.csproj package --vulnerable --include-transitive | tee vulnerable.txt
+          if grep -q "has the following vulnerable packages" vulnerable.txt; then exit 1; fi
 
       - name: Build API
-        run: dotnet build UfcX.Api/UfcX.Api.csproj --configuration Release
+        run: dotnet build UfcX.Api/UfcX.Api.csproj --configuration Release --no-restore
 
       - name: Test
         run: dotnet test UfcX.Tests/UfcX.Tests.csproj --configuration Release --no-restore
 
       - name: API integration tests (Testcontainers)
-        run: dotnet test UfcX.Api.Tests/UfcX.Api.Tests.csproj --configuration Release
+        run: dotnet test UfcX.Api.Tests/UfcX.Api.Tests.csproj --configuration Release --no-restore
   database:
     name: Migrations and integrity checks
     runs-on: ubuntu-latest
@@ -73,7 +80,7 @@ jobs:
           echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
 
       - name: Restore API
-        run: dotnet restore UfcX.Api/UfcX.Api.csproj
+        run: dotnet restore UfcX.Api/UfcX.Api.csproj --locked-mode
 
       - name: Apply migrations
         run: |
