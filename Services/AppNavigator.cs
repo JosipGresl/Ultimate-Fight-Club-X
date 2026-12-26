@@ -14,6 +14,7 @@ public class AppNavigator(IServiceProvider services, ApiClient api, UserContext 
     /// <summary>Runs once at start: straight into the app if the saved token is still good.</summary>
     public async Task StartAsync()
     {
+        ScanCache.Clear();   // in case the app was closed while a scan was open
         try
         {
             if (!await api.IsSignedInAsync())
@@ -62,6 +63,7 @@ public class AppNavigator(IServiceProvider services, ApiClient api, UserContext 
 
     public void ShowLogin()
     {
+        ScanCache.Clear();
         user.Clear();
         SetRoot(new NavigationPage(services.GetRequiredService<LoginPage>()));
     }

@@ -75,7 +75,7 @@ public partial class ApiGroupsViewModel(ApiClient api, ServerSettings server) : 
         {
             var created = await api.InviteTrainerAsync(email);
             InviteCode = created.Token ?? "";   // only an admin invites trainers, so the code is always here
-            _inviteMessage = InvitationTexts.ShareMessage(server.Text, InviteCode, created.ExpiresAt, TimeZoneInfo.Local);
+            _inviteMessage = InvitationTexts.ShareMessage(server.ForInvitation, InviteCode, created.ExpiresAt, TimeZoneInfo.Local);
             _inviteInfo = $"Pozivnica za {email.Trim()} vrijedi do {InvitationTexts.ExpiresText(created.ExpiresAt, TimeZoneInfo.Local)}. " +
                           "Kod se prikazuje samo sada: pošalji ga odmah osobi kojoj je namijenjen. " +
                           "Kad se trener prijavi, dodaj ga u grupu (grupa → Dodaj trenera).";

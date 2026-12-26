@@ -9,7 +9,7 @@ namespace Ultimate_Fight_Club_X.Services;
 /// </summary>
 public class SecureTokenStore : ITokenStore
 {
-    private const string Key = "ufcx_session";
+    internal const string Key = "ufcx_session";
 
     public async Task<Session?> LoadAsync()
     {
