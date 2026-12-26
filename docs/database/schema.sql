@@ -447,6 +447,7 @@ CREATE TABLE competitions (
     ends_on DATE,
     registration_deadline DATE,
     description TEXT,
+    external_url VARCHAR(500),
     is_published BOOLEAN NOT NULL DEFAULT FALSE,
     created_by_user_id BIGINT NOT NULL REFERENCES app_users(id),
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
