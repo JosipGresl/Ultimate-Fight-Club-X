@@ -227,4 +227,13 @@ public class StaffMembersApiTests
         Assert.Equal("BJJ", list[0].GroupName);
         Assert.Equal(new DateOnly(2026, 5, 1), list[0].JoinedOn);
     }
+
+    [Fact]
+    public void A_category_that_is_not_on_the_list_stays_a_choice()
+    {
+        Assert.Equal(MemberCategories.All, MemberCategories.Including(null));
+        Assert.Equal(MemberCategories.All, MemberCategories.Including("Redovni član"));
+        Assert.Equal("Regular", MemberCategories.Including("Regular")[^1]);
+        Assert.Equal(MemberCategories.All.Count + 1, MemberCategories.Including("Regular").Count);
+    }
 }

@@ -10,14 +10,13 @@ public partial class ApiMemberFormViewModel(ApiClient api) : ObservableObject, I
 {
     private long? _editing;
 
-    public IReadOnlyList<string> Categories => MemberCategories.All;
-
     [ObservableProperty] private string pageTitle = "Novi član";
     [ObservableProperty] private string fullName = "";
     [ObservableProperty] private string oib = "";
     [ObservableProperty, NotifyPropertyChangedFor(nameof(IsMinor))]
     private DateTime dateOfBirth = DateTime.Today.AddYears(-18);
     [ObservableProperty] private DateTime joinedOn = DateTime.Today;
+    [ObservableProperty] private IReadOnlyList<string> categories = MemberCategories.All;
     [ObservableProperty] private string? selectedCategory;
     [ObservableProperty] private string errorMessage = "";
     [ObservableProperty, NotifyPropertyChangedFor(nameof(IsNotBusy))] private bool isBusy;
@@ -42,6 +41,7 @@ public partial class ApiMemberFormViewModel(ApiClient api) : ObservableObject, I
             Oib = member.Oib ?? "";
             if (member.DateOfBirth is { } dob) DateOfBirth = dob.ToDateTime(TimeOnly.MinValue);
             JoinedOn = member.JoinedOn.ToDateTime(TimeOnly.MinValue);
+            Categories = MemberCategories.Including(member.MembershipCategory);   // before the selection
             SelectedCategory = member.MembershipCategory;
         }
         catch (ApiException ex)

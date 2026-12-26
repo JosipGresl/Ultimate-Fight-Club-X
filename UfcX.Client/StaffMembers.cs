@@ -55,6 +55,10 @@ public static class StaffMembersApi
 public static class MemberCategories
 {
     public static readonly IReadOnlyList<string> All = ["Redovni član", "Mlađi član", "Počasni član"];
+
+    /// <summary>The choices for a member who may already have a category that is not on the list, so it is not lost.</summary>
+    public static IReadOnlyList<string> Including(string? current) =>
+        string.IsNullOrWhiteSpace(current) || All.Contains(current) ? All : [.. All, current];
 }
 
 /// <summary>The lines and checks of the staff screens for members, kept here so they can be tested.</summary>
