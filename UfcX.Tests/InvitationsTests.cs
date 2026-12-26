@@ -210,4 +210,13 @@ public class InvitationsApiTests
 
         Assert.Equal("Lozinka mora imati najmanje 10 znakova.", MemberRules.Describe(ex));
     }
+
+    [Fact]
+    public void An_app_built_for_one_server_does_not_mention_the_address()
+    {
+        var text = InvitationTexts.ShareMessage("", "code123", DateTimeOffset.UnixEpoch, TimeZoneInfo.Utc);
+
+        Assert.Contains("2. Kod pozivnice: code123", text);
+        Assert.False(text.Contains("Adresa"));
+    }
 }

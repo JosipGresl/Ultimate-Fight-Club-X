@@ -179,7 +179,7 @@ public partial class ApiMemberDetailViewModel(ApiClient api, UserContext user, S
             }
 
             InviteCode = created.Token;
-            _inviteMessage = InvitationTexts.ShareMessage(server.Text, created.Token, created.ExpiresAt, TimeZoneInfo.Local);
+            _inviteMessage = InvitationTexts.ShareMessage(server.ForInvitation, created.Token, created.ExpiresAt, TimeZoneInfo.Local);
             _inviteInfo = $"Pozivnica za {email.Trim()} vrijedi do {InvitationTexts.ExpiresText(created.ExpiresAt, TimeZoneInfo.Local)}. " +
                           "Kod se prikazuje samo sada: pošalji ga odmah osobi kojoj je namijenjen.";
             InviteInfoText = _inviteInfo;

@@ -25,6 +25,9 @@ public partial class AcceptInvitationViewModel : ObservableObject
 
     public bool IsNotBusy => !IsBusy;
 
+    /// <summary>The address is asked for only when the app was not built for one server.</summary>
+    public bool AsksForServer => !_server.IsFixed;
+
     public AcceptInvitationViewModel(ApiClient api, ServerSettings server, AppNavigator navigator)
     {
         _api = api;

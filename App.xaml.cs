@@ -26,6 +26,7 @@ namespace Ultimate_Fight_Club_X
             {
                 Content = new ActivityIndicator { IsRunning = true, VerticalOptions = LayoutOptions.Center, HorizontalOptions = LayoutOptions.Center }
             });
+            window.Resumed += (_, _) => ScanCache.Clear();   // back from the viewer: the scan is not needed any more
             navigator.Window = window;
             _ = navigator.StartAsync();
             return window;

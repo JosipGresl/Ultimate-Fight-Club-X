@@ -103,7 +103,7 @@ public partial class ApiInvitationsViewModel(ApiClient api, UserContext user, Se
 
         ErrorMessage = "";
         var approved = await api.ApproveInvitationAsync(row.Invitation.Id);
-        var message = InvitationTexts.ShareMessage(server.Text, approved.Token ?? "", approved.ExpiresAt, TimeZoneInfo.Local);
+        var message = InvitationTexts.ShareMessage(server.ForInvitation, approved.Token ?? "", approved.ExpiresAt, TimeZoneInfo.Local);
         await Clipboard.Default.SetTextAsync(message);   // a copy, in case the share sheet is closed by mistake
         await LoadAsync();
         await Shell.Current.DisplayAlert("Pozivnica je odobrena",

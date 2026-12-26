@@ -105,10 +105,12 @@ public static class InvitationTexts
         $"Zahtjev za {email.Trim()} je poslan. Administrator ga mora odobriti (Više → Pozivnice) i on osobi šalje kod.";
 
     /// <summary>What the person receives: where to get the app, the server's address and the code.</summary>
+    /// <param name="serverAddress">Left out of the message when empty: the app already knows its server.</param>
     public static string ShareMessage(string serverAddress, string token, DateTimeOffset expiresAt, TimeZoneInfo zone) =>
         "Pozivnica za aplikaciju Ultimate Fight Club X.\n\n" +
         "1. Instaliraj aplikaciju i na prijavi odaberi \"Imam pozivnicu\". Ako si već prijavljen, prvo se odjavi.\n" +
-        $"2. Adresa poslužitelja: {serverAddress}\n" +
-        $"3. Kod pozivnice: {token}\n\n" +
+        (serverAddress.Length == 0
+            ? $"2. Kod pozivnice: {token}\n\n"
+            : $"2. Adresa poslužitelja: {serverAddress}\n3. Kod pozivnice: {token}\n\n") +
         $"Kod vrijedi do {ExpiresText(expiresAt, zone)} i može se upotrijebiti samo jednom. Nemoj ga dijeliti s drugima.";
 }

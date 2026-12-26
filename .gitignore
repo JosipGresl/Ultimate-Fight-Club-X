@@ -12,3 +12,7 @@ obj/
 
 # Uploaded scans (health data) must never be committed
 App_Data/
+
+# The key that signs the Android app. Whoever has it can publish an update in your name
+*.keystore
+*.jks

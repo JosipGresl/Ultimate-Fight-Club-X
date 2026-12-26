@@ -167,14 +167,18 @@ public partial class ApiMemberDocumentsViewModel(ApiClient api, UserContext user
 
     private static async Task<PickedFile> ReadAsync(FileResult file)
     {
-        await using var stream = await file.OpenReadAsync();
-        // A far too big file is refused before it is read into memory.
-        if (stream.CanSeek && stream.Length > DocumentTexts.MaxSizeBytes)
-            throw new ApiException(HttpStatusCode.BadRequest, "Datoteka je veća od 20 MB.");
+        try
+        {
+            await using var stream = await file.OpenReadAsync();
+            // A far too big file is refused before it is read into memory.
+            if (stream.CanSeek && stream.Length > DocumentTexts.MaxSizeBytes)
+                throw new ApiException(HttpStatusCode.BadRequest, "Datoteka je veća od 20 MB.");
 
-        using var memory = new MemoryStream();
-        await stream.CopyToAsync(memory);
-        return new PickedFile(file.FileName, memory.ToArray());
+            using var memory = new MemoryStream();
+            await stream.CopyToAsync(memory);
+            return new PickedFile(file.FileName, memory.ToArray());
+        }
+        finally { ScanCache.DeleteCopy(file.FullPath); }
     }
 
     // ----- opening a scan (admin) ---------------------------------------------------------------
@@ -188,12 +192,8 @@ public partial class ApiMemberDocumentsViewModel(ApiClient api, UserContext user
         {
             var file = await api.DownloadDocumentAsync(item.Id);
 
-            // The scan goes to the app's private cache, and the one opened before it is removed.
-            var folder = Path.Combine(FileSystem.CacheDirectory, "scans");
-            if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
-            Directory.CreateDirectory(folder);
-
-            var path = Path.Combine(folder, CacheName(file));
+            // The scan goes to the app's private cache until the person comes back from the viewer.
+            var path = ScanCache.NewFile(CacheName(file));
             await File.WriteAllBytesAsync(path, file.Content);
             await Launcher.Default.OpenAsync(new OpenFileRequest(file.FileName, new ReadOnlyFile(path, file.ContentType)));
         });

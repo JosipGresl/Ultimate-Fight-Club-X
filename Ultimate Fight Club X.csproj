@@ -31,7 +31,7 @@
 		<ApplicationTitle>Ultimate Fight Club X</ApplicationTitle>
 
 		<!-- App Identifier -->
-		<ApplicationId>com.companyname.ultimatefightclubx</ApplicationId>
+		<ApplicationId>com.josipgresl.ufcx</ApplicationId>
 
 		<!-- Versions -->
 		<ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
@@ -51,6 +51,12 @@
 	
 	
 	
+	<!-- The server a release is made for: dotnet publish ... -p:ServerUrl=https://app.example.hr
+	     Without it the login screen asks for the address (handy while developing). -->
+	<ItemGroup Condition="'$(ServerUrl)' != ''">
+		<AssemblyMetadata Include="ServerUrl" Value="$(ServerUrl)" />
+	</ItemGroup>
+
 	<ItemGroup>
 		<!-- App Icon -->
 		<MauiIcon Include="Resources\AppIcon\appicon.jpg" Color="#0E0E10" />
