@@ -13,10 +13,6 @@ public record InvitationInfo(long Id, string Email, string Role, long? MemberId,
 /// <summary>Passwords, the club's accounts and the invitations that were sent.</summary>
 public static class AccountsApi
 {
-    /// <summary>Anyone who is signed in changes their own password. A wrong current password comes back as a 400 on "currentPassword".</summary>
-    public static Task ChangePasswordAsync(this ApiClient api, string currentPassword, string newPassword, CancellationToken ct = default) =>
-        api.PostAsync("api/me/password", new ChangePasswordRequest(currentPassword, newPassword), ct);
-
     /// <summary>The accounts of the club (admin only).</summary>
     public static Task<List<AccountInfo>> GetAccountsAsync(this ApiClient api, CancellationToken ct = default) =>
         api.GetAsync<List<AccountInfo>>("api/users", ct);

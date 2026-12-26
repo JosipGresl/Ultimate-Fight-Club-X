@@ -22,7 +22,8 @@ public class TokenService(IOptions<JwtOptions> options, TimeProvider time)
             [AuthClaims.Email] = user.Email,
             [AuthClaims.Name] = user.DisplayName,
             [AuthClaims.ClubId] = clubId.ToString(),
-            [AuthClaims.Role] = roles.ToArray()
+            [AuthClaims.Role] = roles.ToArray(),
+            [AuthClaims.TokenVersion] = user.TokenVersion.ToString()
         };
 
         var descriptor = new SecurityTokenDescriptor

@@ -56,14 +56,31 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         };
         o.Events = new JwtBearerEvents
         {
-            // A deactivated account is refused at once, not when its token (30 minutes) runs out.
+            // Checked on every call: a deactivated account, a changed password or a changed role stops the token at once,
+            // not when it runs out. The app then renews the token, or asks the person to sign in.
             OnTokenValidated = async context =>
             {
                 var db = context.HttpContext.RequestServices.GetRequiredService<UfcxDbContext>();
-                var known = long.TryParse(context.Principal?.FindFirst(AuthClaims.UserId)?.Value, out var userId);
-                var active = known && await db.AppUsers.AsNoTracking()
-                    .AnyAsync(u => u.Id == userId && u.IsActive, context.HttpContext.RequestAborted);
-                if (!active) context.Fail("The account is not active.");
+                var ct = context.HttpContext.RequestAborted;
+                var principal = context.Principal;
+                if (!long.TryParse(principal?.FindFirst(AuthClaims.UserId)?.Value, out var userId) ||
+                    !long.TryParse(principal?.FindFirst(AuthClaims.ClubId)?.Value, out var clubId) ||
+                    !int.TryParse(principal?.FindFirst(AuthClaims.TokenVersion)?.Value, out var version))
+                {
+                    context.Fail("The token is incomplete.");
+                    return;
+                }
+
+                if (!await db.AppUsers.AsNoTracking().AnyAsync(u => u.Id == userId && u.IsActive && u.TokenVersion == version, ct))
+                {
+                    context.Fail("The token no longer counts.");
+                    return;
+                }
+
+                var roles = await db.ClubUserRoles.AsNoTracking()
+                    .Where(r => r.UserId == userId && r.ClubId == clubId).Select(r => r.Role).ToListAsync(ct);
+                if (!roles.ToHashSet().SetEquals(principal!.GetRoles()))
+                    context.Fail("The roles have changed.");
             }
         };
     });
@@ -79,6 +96,9 @@ builder.Services.AddRateLimiter(o =>
     o.AddPolicy("auth", http => RateLimitPartition.GetFixedWindowLimiter(
         http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = permits, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+    o.AddPolicy("refresh", http => RateLimitPartition.GetFixedWindowLimiter(
+        http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = permits * 12, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
 });
 
 builder.Services.Configure<StorageOptions>(builder.Configuration.GetSection(StorageOptions.Section));
@@ -107,6 +127,7 @@ if (!string.IsNullOrWhiteSpace(paymentProvider))
 }
 builder.Services.AddHostedService<ReminderWorker>();
 builder.Services.AddSingleton<TokenService>();
+builder.Services.AddScoped<SessionService>();
 builder.Services.AddProblemDetails();
 
 var app = builder.Build();

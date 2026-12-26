@@ -11,4 +11,7 @@ public class JwtOptions
     public string SigningKey { get; set; } = "";
 
     public int AccessTokenMinutes { get; set; } = 30;
+
+    /// <summary>How long a phone stays signed in without being used. Every use starts the count again.</summary>
+    public int RefreshTokenDays { get; set; } = 30;
 }

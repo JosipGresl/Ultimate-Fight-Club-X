@@ -21,6 +21,11 @@ public static class AuthEndpoints
         auth.MapPost("/login", Login);
         auth.MapPost("/accept-invitation", AcceptInvitation);
 
+        // Every phone does this about twice an hour and a whole club can share one Wi-Fi address, so it has its own,
+        // wider limit. Guessing is hopeless anyway: the token has 256 random bits.
+        app.MapPost("/api/auth/refresh", Refresh).RequireRateLimiting("refresh");
+        app.MapPost("/api/auth/logout", Logout).RequireRateLimiting("refresh");
+
         app.MapGet("/api/me", Me).RequireAuthorization();
     }
 
@@ -35,7 +40,7 @@ public static class AuthEndpoints
         Results.Problem(title: "Neispravna e-pošta ili lozinka.", statusCode: StatusCodes.Status401Unauthorized);
 
     private static async Task<IResult> Login(
-        LoginRequest request, UfcxDbContext db, IPasswordHasher<AppUser> hasher, TokenService tokens)
+        LoginRequest request, UfcxDbContext db, IPasswordHasher<AppUser> hasher, SessionService sessions, TimeProvider time)
     {
         var email = (request.Email ?? "").Trim().ToLower();
         var user = await db.AppUsers.FirstOrDefaultAsync(u => u.Email.ToLower() == email);
@@ -65,10 +70,22 @@ public static class AuthEndpoints
         }
 
         var clubRoles = roles.Where(r => r.ClubId == clubId).Select(r => r.Role).ToList();
-        var (token, expires) = tokens.Create(user, clubId!.Value, clubRoles);
+        user.LastLoginAt = time.GetUtcNow();   // saved together with the new sign-in
 
-        return Results.Ok(new LoginResponse(token, expires,
-            new UserInfo(user.Id, user.Email, user.DisplayName, clubId.Value, clubRoles)));
+        return Results.Ok(await sessions.IssueAsync(user, clubId!.Value, clubRoles));
+    }
+
+    private static async Task<IResult> Refresh(RefreshRequest request, SessionService sessions, HttpContext http, CancellationToken ct)
+    {
+        http.Response.Headers.CacheControl = "no-store";
+        return await sessions.RenewAsync(request.RefreshToken, ct) is { } next ? Results.Ok(next) : Results.Unauthorized();
+    }
+
+    /// <summary>Always the same answer, also for a token that does not exist.</summary>
+    private static async Task<IResult> Logout(RefreshRequest request, SessionService sessions, CancellationToken ct)
+    {
+        await sessions.EndAsync(request.RefreshToken, ct);
+        return Results.NoContent();
     }
 
     private static async Task<IResult> AcceptInvitation(

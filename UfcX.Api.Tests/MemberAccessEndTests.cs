@@ -154,7 +154,7 @@ public class MemberAccessEndTests(ApiFixture fixture)
         Assert.Equal(ClubRoles.Guardian, row.AccessAs);
         Assert.True(row.HasAccess);
         Assert.Equal(HttpStatusCode.NoContent, removed.StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, await OpenScanAsync(s.Guardian, s.DocumentId));   // the old token, straight away
+        Assert.Equal(HttpStatusCode.Unauthorized, await OpenScanAsync(s.Guardian, s.DocumentId));   // the old token, straight away
         Assert.Equal(HttpStatusCode.Forbidden, (await LoginAsync(s.GuardianEmail)).StatusCode); // no role is left
         Assert.Equal(HttpStatusCode.NotFound, (await s.Admin.DeleteAsync($"/api/members/{s.MemberId}/accounts/{s.GuardianId}")).StatusCode);
     }

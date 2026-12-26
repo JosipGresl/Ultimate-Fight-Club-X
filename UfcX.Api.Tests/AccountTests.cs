@@ -85,7 +85,7 @@ public class AccountTests(ApiFixture fixture)
 
         var response = await person.Client.PostAsJsonAsync("/api/me/password", new ChangePasswordRequest(Password, "a-brand-new-password"));
 
-        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await TryLoginAsync(person.Email, "a-brand-new-password")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await TryLoginAsync(person.Email, Password)).StatusCode);
         Assert.Equal(1, await AuditCountAsync("user.password_change", person.Id));

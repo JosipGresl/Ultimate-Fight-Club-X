@@ -37,7 +37,7 @@ public partial class ChangePasswordViewModel(ApiClient api) : ObservableObject
             CurrentPassword = "";
             NewPassword = "";
             RepeatPassword = "";
-            SavedMessage = "Lozinka je promijenjena. Sljedeći put se prijavi novom lozinkom.";
+            SavedMessage = "Lozinka je promijenjena. Svi drugi uređaji su odjavljeni.";
         }
         catch (ApiException ex)
         {

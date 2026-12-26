@@ -1,7 +1,7 @@
 namespace UfcX.Client;
 
-/// <summary>The access token and when it stops being valid.</summary>
-public record Session(string AccessToken, DateTimeOffset ExpiresAt);
+/// <summary>The access token, when it stops being valid, and the refresh token that gets the next one.</summary>
+public record Session(string AccessToken, DateTimeOffset ExpiresAt, string? RefreshToken = null);
 
 /// <summary>
 /// Where the token is kept. The phone app keeps it in secure storage; tests keep it in memory.

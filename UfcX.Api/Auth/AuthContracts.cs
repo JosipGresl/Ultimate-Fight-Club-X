@@ -2,7 +2,8 @@ namespace UfcX.Api.Auth;
 
 public record LoginRequest(string Email, string Password, long? ClubId);
 public record UserInfo(long Id, string Email, string DisplayName, long ClubId, IReadOnlyList<string> Roles);
-public record LoginResponse(string AccessToken, DateTimeOffset ExpiresAt, UserInfo User);
+public record LoginResponse(string AccessToken, DateTimeOffset ExpiresAt, UserInfo User, string RefreshToken);
+public record RefreshRequest(string? RefreshToken);
 
 public record AcceptInvitationRequest(string Token, string Password, string DisplayName);
 public record AcceptInvitationResponse(long UserId, string Email);

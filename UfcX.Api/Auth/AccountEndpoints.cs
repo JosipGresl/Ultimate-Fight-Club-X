@@ -46,7 +46,7 @@ public static class AccountEndpoints
 
     private static async Task<IResult> ChangePassword(
         ChangePasswordRequest request, ClaimsPrincipal principal, UfcxDbContext db,
-        IPasswordHasher<AppUser> hasher, HttpContext http, TimeProvider time)
+        IPasswordHasher<AppUser> hasher, SessionService sessions, HttpContext http, TimeProvider time)
     {
         var errors = new Dictionary<string, string[]>();
         if (string.IsNullOrEmpty(request.CurrentPassword)) errors["currentPassword"] = ["Upiši trenutnu lozinku."];
@@ -66,9 +66,16 @@ public static class AccountEndpoints
 
         user.PasswordHash = hasher.HashPassword(user, request.NewPassword!);
         Audit(db, http, principal, time, "user.password_change", user.Id);
-        await db.SaveChangesAsync();
 
-        return Results.NoContent();
+        // Whoever else was signed in with the old password is out. This phone gets new tokens, so the person who just
+        // changed the password does not have to sign in again.
+        await using var tx = await db.Database.BeginTransactionAsync();
+        await sessions.EndAllAsync(user);
+        var next = await sessions.IssueAsync(user, principal.GetClubId(), principal.GetRoles());
+        await tx.CommitAsync();
+
+        http.Response.Headers.CacheControl = "no-store";
+        return Results.Ok(next);
     }
 
     // ----- the club's accounts (admin) ------------------------------------------------------------
@@ -138,7 +145,8 @@ public static class AccountEndpoints
     /// The person then changes it themselves. (There is no e-mail sending, so there is no reset link.)
     /// </summary>
     private static async Task<IResult> ResetPassword(
-        long id, UfcxDbContext db, ClaimsPrincipal principal, IPasswordHasher<AppUser> hasher, HttpContext http, TimeProvider time)
+        long id, UfcxDbContext db, ClaimsPrincipal principal, IPasswordHasher<AppUser> hasher, SessionService sessions,
+        HttpContext http, TimeProvider time)
     {
         var (user, problem) = await FindManageableAsync(id, db, principal);
         if (problem is not null) return problem;
@@ -146,23 +154,29 @@ public static class AccountEndpoints
         var temporary = TemporaryPasswords.Generate();
         user!.PasswordHash = hasher.HashPassword(user, temporary);
         Audit(db, http, principal, time, "user.password_reset", user.Id);
-        await db.SaveChangesAsync();
+        await using (var tx = await db.Database.BeginTransactionAsync())
+        {
+            await sessions.EndAllAsync(user);
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+        }
 
         http.Response.Headers.CacheControl = "no-store";
         return Results.Ok(new PasswordResetResponse(temporary));
     }
 
     private static Task<IResult> Deactivate(
-        long id, UfcxDbContext db, ClaimsPrincipal principal, HttpContext http, TimeProvider time) =>
-        SetActiveAsync(id, false, "user.deactivate", db, principal, http, time);
+        long id, UfcxDbContext db, ClaimsPrincipal principal, SessionService sessions, HttpContext http, TimeProvider time) =>
+        SetActiveAsync(id, false, "user.deactivate", db, principal, sessions, http, time);
 
     private static Task<IResult> Activate(
-        long id, UfcxDbContext db, ClaimsPrincipal principal, HttpContext http, TimeProvider time) =>
-        SetActiveAsync(id, true, "user.activate", db, principal, http, time);
+        long id, UfcxDbContext db, ClaimsPrincipal principal, SessionService sessions, HttpContext http, TimeProvider time) =>
+        SetActiveAsync(id, true, "user.activate", db, principal, sessions, http, time);
 
     /// <summary>Doing it twice is fine. A deactivated account is refused at once, even with a token that has not run out.</summary>
     private static async Task<IResult> SetActiveAsync(
-        long id, bool active, string action, UfcxDbContext db, ClaimsPrincipal principal, HttpContext http, TimeProvider time)
+        long id, bool active, string action, UfcxDbContext db, ClaimsPrincipal principal, SessionService sessions,
+        HttpContext http, TimeProvider time)
     {
         var (user, problem) = await FindManageableAsync(id, db, principal);
         if (problem is not null) return problem;
@@ -171,7 +185,10 @@ public static class AccountEndpoints
         {
             user.IsActive = active;
             Audit(db, http, principal, time, action, user.Id);
+            await using var tx = await db.Database.BeginTransactionAsync();
+            await sessions.EndAllAsync(user);   // activating again must not bring old sign-ins back to life
             await db.SaveChangesAsync();
+            await tx.CommitAsync();
         }
         return Results.NoContent();
     }
