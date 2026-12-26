@@ -1,0 +1,12 @@
+{$DOMAIN} {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	header -Server
+
+	request_body {
+		max_size 25MB
+	}
+
+	# Caddy gets and renews the certificate by itself, and writes the caller's real address into X-Forwarded-For.
+	reverse_proxy api:8080
+}

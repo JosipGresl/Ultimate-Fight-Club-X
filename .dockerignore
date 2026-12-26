@@ -1,0 +1,10 @@
+**/bin
+**/obj
+**/.vs
+**/App_Data
+**/*.user
+.git
+docs
+deploy
+Platforms
+Resources
