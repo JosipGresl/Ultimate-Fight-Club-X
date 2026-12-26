@@ -61,6 +61,30 @@ The API container sits on the `edge` network, so it can reach the mail server.
     dotnet user-secrets set "Email:Mode" "folder" --project UfcX.Api
     dotnet user-secrets set "Email:From" "klub@example.test" --project UfcX.Api
 
+## Push notifications
+
+Off until a key file is named. Keys are secrets: never commit them.
+
+### Android (free)
+
+1. In the [Firebase console](https://console.firebase.google.com) create a project and add an Android app with the package name `com.josipgresl.ufcx`.
+2. Download `google-services.json` into `Platforms/Android/` and build the app again.
+3. Project settings → Service accounts → Generate new private key. Save it as `deploy/secrets/firebase.json`.
+4. In `.env` set `FCM_FILE=/run/push/firebase.json`, then `docker compose up -d`. The container must be able to read the file (`chmod 644`).
+
+In development, instead of step 4:
+
+    dotnet user-secrets set "Push:FcmServiceAccountFile" "C:\path\to\firebase.json" --project UfcX.Api
+
+### iOS (not tried on a device)
+
+Needs a paid Apple Developer account and a Mac.
+
+1. Register the identifier `com.josipgresl.ufcx` with the Push Notifications capability.
+2. Create an APNs key (`.p8`) and put it into `deploy/secrets/apns.p8`.
+3. Set `APNS_KEY_FILE`, `APNS_KEY_ID` and `APNS_TEAM_ID` in `.env`. Set `APNS_SANDBOX=true` for an app installed straight from the Mac.
+4. Build the app with `-p:IosPush=true`. For TestFlight or the App Store change `aps-environment` in `Platforms/iOS/Entitlements.Push.plist` to `production`.
+
 ## The Android app
 
     dotnet publish "Ultimate Fight Club X.csproj" -f net10.0-android -c Release -p:ServerUrl=https://<DOMAIN> -p:AndroidKeyStore=true -p:AndroidSigningKeyStore=<path to ufcx.keystore> -p:AndroidSigningKeyAlias=ufcx -p:AndroidSigningKeyPass=env:UFCX_KEY_PASS -p:AndroidSigningStorePass=env:UFCX_KEY_PASS
