@@ -156,8 +156,7 @@ public static class CompetitionEndpoints
                 gm.JoinedOn <= today && (gm.LeftOn == null || gm.LeftOn >= today) && gm.Group.SportId == sportId));
 
         var recipients = await (
-                from l in db.MemberUserLinks
-                where l.ClubId == clubId
+                from l in MemberLinks.Active(db, clubId)
                 join m in members on l.MemberId equals m.Id
                 join u in db.AppUsers on l.UserId equals u.Id
                 where u.IsActive

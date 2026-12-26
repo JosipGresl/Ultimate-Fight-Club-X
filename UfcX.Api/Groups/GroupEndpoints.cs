@@ -34,6 +34,7 @@ public static class GroupEndpoints
         var clubId = user.GetClubId();
         var userId = user.GetUserId();
         var all = db.TrainingGroups.Where(g => g.ClubId == clubId);
+        var links = MemberLinks.Active(db, clubId);
 
         return MemberAccess.ScopeFor(user.GetRoles()) switch
         {
@@ -42,7 +43,7 @@ public static class GroupEndpoints
                 db.GroupTrainers.Any(t => t.ClubId == clubId && t.UserId == userId && t.GroupId == g.Id)),
             MemberScope.LinkedOnly => all.Where(g => db.GroupMemberships.Any(gm =>
                 gm.ClubId == clubId && gm.GroupId == g.Id && gm.LeftOn == null &&
-                db.MemberUserLinks.Any(l => l.ClubId == clubId && l.UserId == userId && l.MemberId == gm.MemberId))),
+                links.Any(l => l.UserId == userId && l.MemberId == gm.MemberId))),
             _ => all.Where(_ => false)
         };
     }

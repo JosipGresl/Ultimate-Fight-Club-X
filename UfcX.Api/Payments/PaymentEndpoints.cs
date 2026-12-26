@@ -5,6 +5,7 @@ using Npgsql;
 using UfcX.Api.Auth;
 using UfcX.Api.Data;
 using UfcX.Api.Domain;
+using UfcX.Api.Members;
 using UfcX.Api.Notifications;
 using UfcX.Core.Fees;
 using UfcX.Core.Payments;
@@ -46,7 +47,7 @@ public static class PaymentEndpoints
         var period = await db.MembershipPeriods.AsNoTracking().FirstOrDefaultAsync(p => p.Id == periodId && p.ClubId == clubId, ct);
         if (period is null) return Results.NotFound();
 
-        var linked = await db.MemberUserLinks.AnyAsync(l => l.ClubId == clubId && l.MemberId == period.MemberId && l.UserId == userId, ct);
+        var linked = await MemberLinks.IsLinkedAsync(db, clubId, period.MemberId, userId, ct);
         // Someone else's period looks like no period at all.
         if (!PaymentRules.CanStartCheckout(user.GetRoles(), linked)) return Results.NotFound();
 
@@ -113,7 +114,7 @@ public static class PaymentEndpoints
         if (payment is null) return Results.NotFound();
 
         var memberId = await db.MembershipPeriods.Where(p => p.Id == payment.MembershipPeriodId).Select(p => p.MemberId).FirstAsync(ct);
-        var linked = await db.MemberUserLinks.AnyAsync(l => l.ClubId == clubId && l.MemberId == memberId && l.UserId == userId, ct);
+        var linked = await MemberLinks.IsLinkedAsync(db, clubId, memberId, userId, ct);
         if (!(linked || FeeAccess.CanManage(user.GetRoles()))) return Results.NotFound();
 
         return Results.Ok(new PaymentInfo(payment.Id, payment.MembershipPeriodId, payment.Method, payment.Status,
@@ -258,8 +259,8 @@ public static class PaymentEndpoints
 
             var (title, text) = PaymentRules.SucceededText(memberName, payment.Amount, payment.Currency);
             var recipients = await (
-                    from l in db.MemberUserLinks
-                    where l.ClubId == payment.ClubId && l.MemberId == period.MemberId
+                    from l in MemberLinks.Active(db, payment.ClubId)
+                    where l.MemberId == period.MemberId
                     join u in db.AppUsers on l.UserId equals u.Id
                     where u.IsActive
                     select l.UserId)

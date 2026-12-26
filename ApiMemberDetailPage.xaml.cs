@@ -18,6 +18,12 @@ public partial class ApiMemberDetailPage : ContentPage
         await _viewModel.LoadAsync();   // also after coming back from the edit form
     }
 
+    private async void OnRemoveAccount(object? sender, EventArgs e)
+    {
+        if (sender is BindableObject { BindingContext: MemberAccountItem item })
+            await _viewModel.RemoveAccountCommand.ExecuteAsync(item);
+    }
+
     private async void OnLeaveGroup(object? sender, EventArgs e)
     {
         if (sender is BindableObject { BindingContext: MemberGroupItem item })

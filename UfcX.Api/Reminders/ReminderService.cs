@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using UfcX.Api.Data;
 using UfcX.Api.Domain;
+using UfcX.Api.Members;
 using UfcX.Api.Notifications;
 using UfcX.Core.Reminders;
 
@@ -42,7 +43,7 @@ public class ReminderService(UfcxDbContext db, TimeProvider time)
 
         // Who is told: the accounts linked to the member, and the trainers of the member's groups.
         var activeUsers = (await db.AppUsers.AsNoTracking().Where(u => u.IsActive).Select(u => u.Id).ToListAsync(ct)).ToHashSet();
-        var links = await db.MemberUserLinks.AsNoTracking().Where(l => l.ClubId == clubId)
+        var links = await MemberLinks.Active(db, clubId).AsNoTracking()
             .Select(l => new { l.MemberId, l.UserId }).ToListAsync(ct);
         var trainers = await (
                 from gm in db.GroupMemberships

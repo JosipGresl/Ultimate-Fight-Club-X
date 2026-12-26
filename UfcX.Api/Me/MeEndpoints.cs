@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using UfcX.Api.Auth;
 using UfcX.Api.Data;
 using UfcX.Api.Domain;
+using UfcX.Api.Members;
 using UfcX.Core.Auth;
 using UfcX.Core.Competitions;
 using UfcX.Core.Documents;
@@ -35,8 +36,8 @@ public static class MeEndpoints
 
         // Only members this account is linked to: even an admin sees their own children here, not the whole club.
         var people = await (
-                from l in db.MemberUserLinks.AsNoTracking()
-                where l.ClubId == clubId && l.UserId == userId
+                from l in MemberLinks.Active(db, clubId).AsNoTracking()
+                where l.UserId == userId
                 join m in db.Members.AsNoTracking() on l.MemberId equals m.Id
                 where m.LeftOn == null && m.AnonymizedAt == null
                 orderby m.FullName
