@@ -15,6 +15,7 @@ public class AppUserConfiguration : IEntityTypeConfiguration<AppUser>
         b.Property(x => x.DisplayName).HasMaxLength(200).IsRequired();
         b.Property(x => x.IsActive).HasDefaultValue(true).ValueGeneratedNever();
         b.Property(x => x.TokenVersion).HasDefaultValue(0).ValueGeneratedNever();
+        b.Property(x => x.MustChangePassword).HasDefaultValue(false).ValueGeneratedNever();
         b.Property(x => x.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
         // The case-insensitive unique index on lower(email) is created in the migration (SQL).
     }

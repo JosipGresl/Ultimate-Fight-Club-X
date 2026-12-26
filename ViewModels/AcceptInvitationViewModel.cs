@@ -64,7 +64,7 @@ public partial class AcceptInvitationViewModel : ObservableObject
                 var login = await _api.LoginAsync(accepted.Email, Password);
                 Password = "";
                 RepeatPassword = "";
-                _navigator.ShowHome(login.User.Roles);
+                _navigator.Continue(login);
             }
             catch (ApiException ex)
             {

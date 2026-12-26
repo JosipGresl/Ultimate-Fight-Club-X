@@ -15,6 +15,8 @@ public static class AuthEndpoints
     private static readonly string DummyHash = new PasswordHasher<AppUser>()
         .HashPassword(new AppUser(), Guid.NewGuid().ToString("N"));
 
+    private const int MaxDisplayNameLength = 200;   // the size of the column
+
     public static void MapAuthEndpoints(this IEndpointRouteBuilder app)
     {
         var auth = app.MapGroup("/api/auth").RequireRateLimiting("auth");
@@ -114,6 +116,7 @@ public static class AuthEndpoints
         var passwordError = PasswordRules.Validate(request.Password);
         if (passwordError is not null) errors["password"] = [passwordError];
         if (string.IsNullOrWhiteSpace(request.DisplayName)) errors["displayName"] = ["Ime je obavezno."];
+        else if (request.DisplayName.Trim().Length > MaxDisplayNameLength) errors["displayName"] = [$"Ime smije imati najviše {MaxDisplayNameLength} znakova."];
         if (errors.Count > 0) return Results.ValidationProblem(errors);
 
         // The same answer for "no such token", "used" and "expired": nothing to learn by guessing.
@@ -129,6 +132,9 @@ public static class AuthEndpoints
             return Refused();
 
         var email = invitation.Email.Trim().ToLower();
+        if (PasswordRules.Validate(request.Password, email) is { } weak)
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["password"] = [weak] });
+
         if (await db.AppUsers.AnyAsync(u => u.Email.ToLower() == email))
             return Results.Problem(title: "Račun s ovom e-poštom već postoji.", statusCode: StatusCodes.Status409Conflict);
 

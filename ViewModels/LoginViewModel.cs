@@ -51,7 +51,7 @@ public partial class LoginViewModel : ObservableObject
         {
             var response = await _api.LoginAsync(Email, Password);
             Password = "";                       // not kept in memory longer than needed
-            _navigator.ShowHome(response.User.Roles);
+            _navigator.Continue(response);
         }
         catch (ApiException ex)
         {

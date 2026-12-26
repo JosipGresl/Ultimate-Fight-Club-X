@@ -100,8 +100,8 @@ public static class AccountTexts
         $"Deaktivirati račun {Title(account)}? Osoba se odmah odjavljuje i ne može se prijaviti dok ga ne aktiviraš.";
 
     public static string ResetResult(AccountInfo account, string temporaryPassword) =>
-        $"Nova lozinka za {Title(account)}:\n\n{temporaryPassword}\n\nPredaj je osobi i reci joj da je odmah promijeni " +
-        "(Promijeni lozinku). Prikazuje se samo sada.";
+        $"Nova lozinka za {Title(account)}:\n\n{temporaryPassword}\n\nPredaj je osobi osobno. Kod prve prijave mora upisati svoju. " +
+        "Prikazuje se samo sada.";
 
     public static string AccountsSummary(IReadOnlyCollection<AccountInfo> accounts) =>
         accounts.Count == 0 ? "Nema računa." : $"Računa: {accounts.Count} · deaktiviranih: {accounts.Count(a => !a.IsActive)}";

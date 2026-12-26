@@ -7,7 +7,8 @@ public record LoginRequest(string Email, string Password, long? ClubId);
 
 public record UserInfo(long Id, string Email, string DisplayName, long ClubId, IReadOnlyList<string> Roles);
 
-public record LoginResponse(string AccessToken, DateTimeOffset ExpiresAt, UserInfo User, string? RefreshToken = null);
+public record LoginResponse(string AccessToken, DateTimeOffset ExpiresAt, UserInfo User, string? RefreshToken = null,
+    bool MustChangePassword = false);
 
 public record RefreshRequest(string RefreshToken);
 

@@ -42,6 +42,24 @@ public class AppNavigator(IServiceProvider services, ApiClient api, UserContext 
             : new NavigationPage(services.GetRequiredService<MemberTabsPage>()));
     }
 
+    /// <summary>
+    /// After signing in or changing the password: the app, or first the change of a password that an admin made.
+    /// The server refuses everything else until then, so there is no way around this screen.
+    /// </summary>
+    public void Continue(LoginResponse login)
+    {
+        if (login.MustChangePassword)
+        {
+            user.Clear();
+            SetRoot(new NavigationPage(services.GetRequiredService<ChangePasswordPage>()));
+            return;
+        }
+        ShowHome(login.User.Roles);
+    }
+
+    /// <summary>True while the person is not inside the app yet (the forced change of the password).</summary>
+    public bool IsOutsideApp => user.Roles.Count == 0;
+
     public void ShowLogin()
     {
         user.Clear();

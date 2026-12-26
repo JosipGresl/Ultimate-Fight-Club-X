@@ -61,7 +61,9 @@ CREATE TABLE app_users (
     last_login_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     -- raised when every token given out before must stop working (new password, deactivation)
-    token_version INTEGER NOT NULL DEFAULT 0
+    token_version INTEGER NOT NULL DEFAULT 0,
+    -- true while the password is one an admin made and told the person
+    must_change_password BOOLEAN NOT NULL DEFAULT FALSE
 );
 
 CREATE UNIQUE INDEX ux_app_users_email ON app_users (lower(email));
