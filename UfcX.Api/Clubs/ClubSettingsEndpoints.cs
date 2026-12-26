@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
+using UfcX.Api.Audit;
 using UfcX.Api.Auth;
 using UfcX.Api.Data;
 using UfcX.Api.Domain;
@@ -39,7 +40,8 @@ public static class ClubSettingsEndpoints
     /// Changes the time zone, the validity of the medical exam and the reminder days. The currency is shown but not
     /// changed here: plans and payments keep their own currency, and mixing two would break the money figures.
     /// </summary>
-    private static async Task<IResult> Put(ClubSettingsRequest request, UfcxDbContext db, ClaimsPrincipal user)
+    private static async Task<IResult> Put(
+        ClubSettingsRequest request, UfcxDbContext db, HttpContext http, ClaimsPrincipal user, TimeProvider time)
     {
         if (!IsAdmin(user)) return Results.Forbid();
 
@@ -59,6 +61,7 @@ public static class ClubSettingsEndpoints
         settings.MedicalValidityMonths = (short)clean.MedicalValidityMonths;
         settings.MembershipReminderDays = clean.MembershipReminderDays;
         settings.MedicalReminderDays = clean.MedicalReminderDays;
+        db.Audit(http, user, time, "settings.update", "club", clubId);
         await db.SaveChangesAsync();
 
         return Results.Ok(ToInfo(settings));

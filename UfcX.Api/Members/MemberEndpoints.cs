@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Ultimate_Fight_Club_X.Helpers;
+using UfcX.Api.Audit;
 using UfcX.Api.Auth;
 using UfcX.Api.Data;
 using UfcX.Api.Domain;
@@ -84,7 +85,7 @@ public static class MemberEndpoints
         Results.Problem(title: "Član s ovim OIB-om već postoji.", statusCode: StatusCodes.Status409Conflict);
 
     private static async Task<IResult> Create(
-        SaveMemberRequest request, UfcxDbContext db, ClaimsPrincipal user, TimeProvider time)
+        SaveMemberRequest request, UfcxDbContext db, HttpContext http, ClaimsPrincipal user, TimeProvider time)
     {
         if (!MemberAccess.CanManage(user.GetRoles())) return Results.Forbid();
 
@@ -102,9 +103,16 @@ public static class MemberEndpoints
             JoinedOn = request.JoinedOn ?? await ClubClock.TodayAsync(db, clubId, time),
             MembershipCategory = request.MembershipCategory
         };
+        await using var tx = await db.Database.BeginTransactionAsync();
         db.Members.Add(member);
 
-        try { await db.SaveChangesAsync(); }
+        try
+        {
+            await db.SaveChangesAsync();   // the audit line needs the id
+            db.Audit(http, user, time, "member.create", "member", member.Id);
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+        }
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         { return OibTaken(); }
 
@@ -112,7 +120,7 @@ public static class MemberEndpoints
     }
 
     private static async Task<IResult> Update(
-        long id, SaveMemberRequest request, UfcxDbContext db, ClaimsPrincipal user, TimeProvider time)
+        long id, SaveMemberRequest request, UfcxDbContext db, HttpContext http, ClaimsPrincipal user, TimeProvider time)
     {
         if (!MemberAccess.CanManage(user.GetRoles())) return Results.Forbid();
 
@@ -134,6 +142,7 @@ public static class MemberEndpoints
                 return Results.ValidationProblem(new Dictionary<string, string[]> { ["joinedOn"] = ["Datum učlanjenja ne može biti nakon datuma odlaska."] });
             member.JoinedOn = joined;
         }
+        db.Audit(http, user, time, "member.update", "member", member.Id);
 
         try { await db.SaveChangesAsync(); }
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
@@ -143,7 +152,7 @@ public static class MemberEndpoints
     }
 
     private static async Task<IResult> Leave(
-        long id, LeaveRequest? request, UfcxDbContext db, ClaimsPrincipal user, TimeProvider time)
+        long id, LeaveRequest? request, UfcxDbContext db, HttpContext http, ClaimsPrincipal user, TimeProvider time)
     {
         if (!MemberAccess.CanManage(user.GetRoles())) return Results.Forbid();
 
@@ -167,6 +176,7 @@ public static class MemberEndpoints
         foreach (var gm in openGroups)
             gm.LeftOn = leftOn < gm.JoinedOn ? gm.JoinedOn : leftOn;
 
+        db.Audit(http, user, time, "member.leave", "member", member.Id);
         await db.SaveChangesAsync();
         return Results.Ok(ToDetail(member, user));
     }
@@ -189,12 +199,7 @@ public static class MemberEndpoints
             return Results.Problem(title: "Član nije otišao iz kluba.", statusCode: StatusCodes.Status409Conflict);
 
         member.LeftOn = null;
-        db.AuditLog.Add(new AuditLogEntry
-        {
-            ClubId = clubId, UserId = user.GetUserId(), Action = "member.rejoin",
-            EntityType = "member", EntityId = member.Id, OccurredAt = time.GetUtcNow(),
-            IpAddress = http.Connection.RemoteIpAddress
-        });
+        db.Audit(http, user, time, "member.rejoin", "member", member.Id);
         await db.SaveChangesAsync();
 
         return Results.Ok(ToDetail(member, user));
