@@ -15,6 +15,7 @@ using UfcX.Api.Dashboard;
 using UfcX.Api.Data;
 using UfcX.Api.Domain;
 using UfcX.Api.Documents;
+using UfcX.Api.Email;
 using UfcX.Api.Fees;
 using UfcX.Api.Groups;
 using UfcX.Api.Me;
@@ -129,6 +130,7 @@ if (!string.IsNullOrWhiteSpace(paymentProvider))
     }
 }
 builder.Services.AddHostedService<ReminderWorker>();
+builder.AddClubEmail();
 builder.Services.AddSingleton<TokenService>();
 builder.Services.AddScoped<SessionService>();
 builder.Services.AddProblemDetails();

@@ -50,6 +50,17 @@ It prints a temporary password once. The app asks for a new one at the first sig
 
    If it starts with `172.30.`, all users count as one caller and a few wrong passwords would block everybody.
 
+## E-mail
+
+Off by default. To switch it on, set `EMAIL_MODE=smtp` and the other `EMAIL_` values in `.env`, then `docker compose up -d`. Reminders and other notices are then sent to the account's address, and an invitation code is sent as soon as an admin creates or approves it. Notices older than three days are never sent.
+
+The API container sits on the `edge` network, so it can reach the mail server.
+
+**Trying it without a mail account (development only):** set the mode to `folder` and every message is written to `UfcX.Api/App_Data/mail/` as an `.eml` file:
+
+    dotnet user-secrets set "Email:Mode" "folder" --project UfcX.Api
+    dotnet user-secrets set "Email:From" "klub@example.test" --project UfcX.Api
+
 ## The Android app
 
     dotnet publish "Ultimate Fight Club X.csproj" -f net10.0-android -c Release -p:ServerUrl=https://<DOMAIN> -p:AndroidKeyStore=true -p:AndroidSigningKeyStore=<path to ufcx.keystore> -p:AndroidSigningKeyAlias=ufcx -p:AndroidSigningKeyPass=env:UFCX_KEY_PASS -p:AndroidSigningStorePass=env:UFCX_KEY_PASS

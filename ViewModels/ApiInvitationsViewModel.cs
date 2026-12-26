@@ -107,7 +107,11 @@ public partial class ApiInvitationsViewModel(ApiClient api, UserContext user, Se
         await Clipboard.Default.SetTextAsync(message);   // a copy, in case the share sheet is closed by mistake
         await LoadAsync();
         await Shell.Current.DisplayAlert("Pozivnica je odobrena",
-            $"Poruka s kodom je kopirana. Pošalji je na {row.Invitation.Email}. Kod se ne može ponovno prikazati.", "Pošalji");
-        await Share.Default.RequestAsync(new ShareTextRequest { Title = "Pozivnica", Text = message });
+            approved.EmailSent
+                ? $"Kod je poslan na {row.Invitation.Email}. Poruka je i kopirana, ako je želiš poslati i sam."
+                : $"Poruka s kodom je kopirana. Pošalji je na {row.Invitation.Email}. Kod se ne može ponovno prikazati.",
+            approved.EmailSent ? "U redu" : "Pošalji");
+        if (!approved.EmailSent)
+            await Share.Default.RequestAsync(new ShareTextRequest { Title = "Pozivnica", Text = message });
     }
 }

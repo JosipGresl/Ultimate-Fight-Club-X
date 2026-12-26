@@ -8,7 +8,7 @@ public record InviteRequest(string Email, string Role, long? MemberId);
 /// The token is returned only once, here; the server keeps just its hash. A trainer gets no token: an admin has to
 /// approve the invitation first (NeedsApproval), and the admin gets the code.
 /// </summary>
-public record InvitationCreated(long Id, string? Token, DateTimeOffset ExpiresAt, bool NeedsApproval = false);
+public record InvitationCreated(long Id, string? Token, DateTimeOffset ExpiresAt, bool NeedsApproval = false, bool EmailSent = false);
 
 public record AcceptInviteRequest(string Token, string Password, string DisplayName);
 
