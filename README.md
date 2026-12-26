@@ -803,7 +803,7 @@ What the app gives them for it: only the data a membership needs, an audit log o
 - [ ] A running server for the club
 - [ ] Legal review of data protection
 - [x] E-mail notices and invitation codes
-- [x] Push notices (Android; iOS untested)
+- [x] Push notices for Android and iOS (not yet tried on a device)
 - [ ] Card payments with a real provider
 - [ ] Two-factor sign-in
 - [ ] Web client for iPhone users
@@ -812,7 +812,7 @@ What the app gives them for it: only the data a membership needs, an audit log o
 
 The app on Windows with fictional demo data.
 
-**[▶ Watch the demo video (2.5 min)](docs/video/windows-demo.mp4)**
+**[▶ Watch the demo video (about 2 min)](docs/video/windows-demo.mp4)**
 
 ### Admin
 
