@@ -722,6 +722,14 @@ namespace UfcX.Api.Data.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("accepted_user_id");
 
+                    b.Property<DateTimeOffset?>("ApprovedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("approved_at");
+
+                    b.Property<long?>("ApprovedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("approved_by_user_id");
+
                     b.Property<long>("ClubId")
                         .HasColumnType("bigint")
                         .HasColumnName("club_id");
@@ -767,6 +775,9 @@ namespace UfcX.Api.Data.Migrations
                     b.HasIndex("AcceptedUserId")
                         .HasDatabaseName("ix_invitations_accepted_user_id");
 
+                    b.HasIndex("ApprovedByUserId")
+                        .HasDatabaseName("ix_invitations_approved_by_user_id");
+
                     b.HasIndex("ClubId")
                         .HasDatabaseName("ix_invitations_club_id");
 
@@ -780,6 +791,8 @@ namespace UfcX.Api.Data.Migrations
                     b.ToTable("invitations", null, t =>
                         {
                             t.HasCheckConstraint("ck_invitations_accepted_pair", "(accepted_at IS NULL) = (accepted_user_id IS NULL)");
+
+                            t.HasCheckConstraint("ck_invitations_approved_pair", "(approved_at IS NULL) = (approved_by_user_id IS NULL)");
 
                             t.HasCheckConstraint("ck_invitations_expires_after_created", "expires_at > created_at");
 
@@ -1849,6 +1862,12 @@ namespace UfcX.Api.Data.Migrations
                         .HasForeignKey("AcceptedUserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_invitations_app_users_accepted_user_id");
+
+                    b.HasOne("UfcX.Api.Domain.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("ApprovedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_invitations_app_users_approved_by_user_id");
 
                     b.HasOne("UfcX.Api.Domain.Club", null)
                         .WithMany()

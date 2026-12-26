@@ -15,12 +15,44 @@ public static class InvitationEndpoints
     {
         app.MapPost("/api/invitations", Create).RequireAuthorization("Staff");
         app.MapGet("/api/invitations", List).RequireAuthorization("Staff");
+        app.MapPost("/api/invitations/{id:long}/approve", Approve).RequireAuthorization("Admin");
         app.MapDelete("/api/invitations/{id:long}", Revoke).RequireAuthorization("Staff");
     }
 
+    private static void Audit(UfcxDbContext db, HttpContext http, System.Security.Claims.ClaimsPrincipal actor,
+        TimeProvider time, string action, long invitationId) =>
+        db.AuditLog.Add(new AuditLogEntry
+        {
+            ClubId = actor.GetClubId(), UserId = actor.GetUserId(), Action = action,
+            EntityType = "invitation", EntityId = invitationId, OccurredAt = time.GetUtcNow(),
+            IpAddress = http.Connection.RemoteIpAddress   // never the e-mail or the code
+        });
+
+    /// <summary>Can this role be given for this member right now? Returns the answer to give when it cannot.</summary>
+    private static async Task<IResult?> CheckMemberAsync(
+        UfcxDbContext db, Member? member, string role, DateOnly today)
+    {
+        if (member is null || member.LeftOn is not null)
+            return Results.NotFound();
+
+        if (role == ClubRoles.Guardian && !(member.DateOfBirth is { } dob && AgeRules.IsMinor(dob, today)))
+            return Results.Problem(title: "Skrbnik se može pozvati samo za maloljetnog člana.", statusCode: StatusCodes.Status400BadRequest);
+
+        if (role == ClubRoles.Member && await db.MemberUserLinks.AnyAsync(l =>
+                l.ClubId == member.ClubId && l.MemberId == member.Id && l.AccessAs == ClubRoles.Member))
+            return Results.Problem(title: "Član već ima račun.", statusCode: StatusCodes.Status409Conflict);
+
+        return null;
+    }
+
+    /// <summary>
+    /// An admin's invitation can be used at once. A trainer's is only a request: an account made from it can open the
+    /// member's medical scans, which the trainer must not see, so an admin has to look at the e-mail address first.
+    /// The trainer never gets the code, otherwise they could use it themselves after the approval.
+    /// </summary>
     private static async Task<IResult> Create(
         CreateInvitationRequest request, System.Security.Claims.ClaimsPrincipal principal,
-        UfcxDbContext db, TimeProvider time)
+        UfcxDbContext db, HttpContext http, TimeProvider time)
     {
         var clubId = principal.GetClubId();
         var userId = principal.GetUserId();
@@ -45,16 +77,11 @@ public static class InvitationEndpoints
             // Only a member the inviter may see: a trainer cannot invite (and so link an account to) a member outside their groups.
             var member = await MemberEndpoints.Visible(db, principal).AsNoTracking()
                 .FirstOrDefaultAsync(m => m.Id == memberId);
-            if (member is null || member.LeftOn is not null)
-                return Results.NotFound();
-
-            if (request.Role == ClubRoles.Guardian && !(member.DateOfBirth is { } dob && AgeRules.IsMinor(dob, today)))
-                return Results.Problem(title: "Skrbnik se može pozvati samo za maloljetnog člana.", statusCode: StatusCodes.Status400BadRequest);
-
-            if (request.Role == ClubRoles.Member &&
-                await db.MemberUserLinks.AnyAsync(l => l.ClubId == clubId && l.MemberId == memberId && l.AccessAs == ClubRoles.Member))
-                return Results.Problem(title: "Član već ima račun.", statusCode: StatusCodes.Status409Conflict);
+            var problem = await CheckMemberAsync(db, member, request.Role, today);
+            if (problem is not null) return problem;
         }
+
+        var approved = inviterRoles.Contains(ClubRoles.Admin);
 
         var (token, hash) = InvitationTokens.Generate();
         var now = time.GetUtcNow();
@@ -67,13 +94,70 @@ public static class InvitationEndpoints
             TokenHash = hash,
             InvitedByUserId = userId,
             CreatedAt = now,
-            ExpiresAt = now.Add(Validity)
+            ExpiresAt = now.Add(Validity),
+            ApprovedAt = approved ? now : null,
+            ApprovedByUserId = approved ? userId : null
         };
-        db.Invitations.Add(invitation);
-        await db.SaveChangesAsync();
 
+        await using var tx = await db.Database.BeginTransactionAsync();
+        db.Invitations.Add(invitation);
+        await db.SaveChangesAsync();   // the audit entry needs the id
+        Audit(db, http, principal, time, approved ? "invitation.create" : "invitation.request", invitation.Id);
+        await db.SaveChangesAsync();
+        await tx.CommitAsync();
+
+        http.Response.Headers.CacheControl = "no-store";
+        // For a request the token made above is thrown away: its hash only fills the required column.
         return Results.Created($"/api/invitations/{invitation.Id}",
-            new CreateInvitationResponse(invitation.Id, token, invitation.ExpiresAt));
+            new CreateInvitationResponse(invitation.Id, approved ? token : null, invitation.ExpiresAt, NeedsApproval: !approved));
+    }
+
+    /// <summary>
+    /// An admin approves what a trainer asked for. A new code is made now and shown only to the admin, who sends it
+    /// to the person. The seven days start now, so a request that waited a while is still useful.
+    /// </summary>
+    private static async Task<IResult> Approve(
+        long id, System.Security.Claims.ClaimsPrincipal principal, UfcxDbContext db, HttpContext http, TimeProvider time)
+    {
+        var clubId = principal.GetClubId();
+        var userId = principal.GetUserId();
+
+        var invitation = await db.Invitations.AsNoTracking().FirstOrDefaultAsync(i => i.Id == id && i.ClubId == clubId);
+        if (invitation is null) return Results.NotFound();
+        if (invitation.ApprovedAt is not null || invitation.AcceptedAt is not null)
+            return Results.Problem(title: "Pozivnica je već odobrena.", statusCode: StatusCodes.Status409Conflict);
+
+        // Things may have changed while it waited: the member left, turned 18 or already has an account.
+        if (invitation.MemberId is { } memberId)
+        {
+            var today = DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime);
+            var member = await db.Members.AsNoTracking().FirstOrDefaultAsync(m => m.Id == memberId && m.ClubId == clubId);
+            var problem = await CheckMemberAsync(db, member, invitation.Role, today);
+            if (problem is not null) return problem;
+        }
+
+        var (token, hash) = InvitationTokens.Generate();
+        var now = time.GetUtcNow();
+        var expires = now.Add(Validity);
+
+        await using var tx = await db.Database.BeginTransactionAsync();
+        // Atomic: of two admins who tap at the same moment only one gets a code.
+        var changed = await db.Invitations
+            .Where(i => i.Id == id && i.ClubId == clubId && i.ApprovedAt == null && i.AcceptedAt == null)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(i => i.ApprovedAt, now)
+                .SetProperty(i => i.ApprovedByUserId, userId)
+                .SetProperty(i => i.TokenHash, hash)
+                .SetProperty(i => i.ExpiresAt, expires));
+        if (changed == 0)
+            return Results.Problem(title: "Pozivnica je već odobrena.", statusCode: StatusCodes.Status409Conflict);
+
+        Audit(db, http, principal, time, "invitation.approve", id);
+        await db.SaveChangesAsync();
+        await tx.CommitAsync();
+
+        http.Response.Headers.CacheControl = "no-store";
+        return Results.Ok(new CreateInvitationResponse(id, token, expires));
     }
 
     /// <summary>
@@ -90,7 +174,7 @@ public static class InvitationEndpoints
 
         var query = db.Invitations.AsNoTracking().Where(i => i.ClubId == clubId);
         if (!isAdmin) query = query.Where(i => i.InvitedByUserId == userId);
-        if (!includeClosed) query = query.Where(i => i.AcceptedAt == null && i.ExpiresAt > now);
+        if (!includeClosed) query = query.Where(i => i.AcceptedAt == null && (i.ApprovedAt == null || i.ExpiresAt > now));
 
         var invitations = await query.OrderByDescending(i => i.CreatedAt).ThenByDescending(i => i.Id).Take(200).ToListAsync();
 
@@ -107,7 +191,7 @@ public static class InvitationEndpoints
             i.MemberId is { } memberId && memberNames.TryGetValue(memberId, out var memberName) ? memberName : null,
             inviterNames.TryGetValue(i.InvitedByUserId, out var inviter) ? inviter : null,
             i.CreatedAt, i.ExpiresAt, i.AcceptedAt,
-            InvitationRules.Check(now, i.ExpiresAt, i.AcceptedAt) switch
+            i.ApprovedAt is null && i.AcceptedAt is null ? "awaiting_approval" : InvitationRules.Check(now, i.ExpiresAt, i.AcceptedAt) switch
             {
                 InvitationState.Usable => "pending",
                 InvitationState.Used => "accepted",
@@ -132,12 +216,7 @@ public static class InvitationEndpoints
             return Results.Problem(title: "Pozivnica je već iskorištena.", statusCode: StatusCodes.Status409Conflict);
 
         db.Invitations.Remove(invitation);
-        db.AuditLog.Add(new AuditLogEntry
-        {
-            ClubId = clubId, UserId = userId, Action = "invitation.revoke",
-            EntityType = "invitation", EntityId = invitation.Id, OccurredAt = time.GetUtcNow(),
-            IpAddress = http.Connection.RemoteIpAddress
-        });
+        Audit(db, http, principal, time, "invitation.revoke", invitation.Id);
         await db.SaveChangesAsync();
 
         return Results.NoContent();

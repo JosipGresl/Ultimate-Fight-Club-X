@@ -12,6 +12,6 @@ public record AccountInfo(long Id, string Email, string DisplayName, IReadOnlyLi
 /// <summary>Shown once, to the admin who asked. It is not stored anywhere in readable form.</summary>
 public record PasswordResetResponse(string TemporaryPassword);
 
-/// <summary>State is "pending", "accepted" or "expired". The token itself is never listed (only its hash is stored).</summary>
+/// <summary>State is "awaiting_approval", "pending", "accepted" or "expired". The token itself is never listed (only its hash is stored).</summary>
 public record InvitationInfo(long Id, string Email, string Role, long? MemberId, string? MemberName,
     string? InvitedBy, DateTimeOffset CreatedAt, DateTimeOffset ExpiresAt, DateTimeOffset? AcceptedAt, string State);

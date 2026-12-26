@@ -373,8 +373,8 @@ public class AccountTests(ApiFixture fixture)
         var raw = await admin.Client.GetStringAsync("/api/invitations");
         var list = await InvitationsAsync(admin.Client);
 
-        Assert.False(raw.Contains(trainerInvitation.Token));
-        Assert.False(raw.Contains(memberInvitation!.Token));
+        Assert.False(raw.Contains(trainerInvitation.Token!));
+        Assert.False(raw.Contains(memberInvitation!.Token!));
         Assert.Equal(2, list.Count);
         var trainerRow = list.Single(i => i.Id == trainerInvitation.Id);
         Assert.Equal(email, trainerRow.Email);
@@ -392,7 +392,7 @@ public class AccountTests(ApiFixture fixture)
         var admin = await NewPersonAsync(clubId, ClubRoles.Admin);
         var accepted = await InviteTrainerAsync(admin.Client);
         var accept = await fixture.CreateClient().PostAsJsonAsync("/api/auth/accept-invitation",
-            new AcceptInvitationRequest(accepted.Token, Password, "New Person"));
+            new AcceptInvitationRequest(accepted.Token!, Password, "New Person"));
         Assert.Equal(HttpStatusCode.Created, accept.StatusCode);
         var pending = await InviteTrainerAsync(admin.Client);
         var expiredId = await fixture.WithDbAsync(async db =>
@@ -401,7 +401,7 @@ public class AccountTests(ApiFixture fixture)
             var invitation = new Invitation
             {
                 ClubId = clubId, Email = NewEmail(), Role = ClubRoles.Trainer, TokenHash = InvitationTokens.Hash(Guid.NewGuid().ToString("N")),
-                InvitedByUserId = admin.Id, CreatedAt = old, ExpiresAt = old.AddDays(7)
+                InvitedByUserId = admin.Id, CreatedAt = old, ExpiresAt = old.AddDays(7), ApprovedAt = old, ApprovedByUserId = admin.Id
             };
             db.Invitations.Add(invitation);
             await db.SaveChangesAsync();
@@ -470,7 +470,7 @@ public class AccountTests(ApiFixture fixture)
 
         var response = await admin.Client.DeleteAsync($"/api/invitations/{invitation.Id}");
         var accept = await fixture.CreateClient().PostAsJsonAsync("/api/auth/accept-invitation",
-            new AcceptInvitationRequest(invitation.Token, Password, "New Person"));
+            new AcceptInvitationRequest(invitation.Token!, Password, "New Person"));
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         Assert.Equal(0, (await InvitationsAsync(admin.Client, includeClosed: true)).Count);
@@ -487,7 +487,7 @@ public class AccountTests(ApiFixture fixture)
         var clubId = await NewClubAsync();
         var admin = await NewPersonAsync(clubId, ClubRoles.Admin);
         var invitation = await InviteTrainerAsync(admin.Client);
-        await fixture.CreateClient().PostAsJsonAsync("/api/auth/accept-invitation", new AcceptInvitationRequest(invitation.Token, Password, "New Person"));
+        await fixture.CreateClient().PostAsJsonAsync("/api/auth/accept-invitation", new AcceptInvitationRequest(invitation.Token!, Password, "New Person"));
 
         var response = await admin.Client.DeleteAsync($"/api/invitations/{invitation.Id}");
 
