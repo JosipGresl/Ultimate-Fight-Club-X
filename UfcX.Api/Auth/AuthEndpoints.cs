@@ -109,18 +109,18 @@ public static class AuthEndpoints
         return Results.NoContent();
     }
 
+    /// <summary>
+    /// Uses an invitation code. For a new address it makes the account. When the address already has an account (a
+    /// parent with a second child in the club, a trainer who is also a member), the person proves it is theirs with the
+    /// password they already have, and the account gets the new member or role. The code alone is never enough for that.
+    /// </summary>
     private static async Task<IResult> AcceptInvitation(
-        AcceptInvitationRequest request, UfcxDbContext db, IPasswordHasher<AppUser> hasher, TimeProvider time)
+        AcceptInvitationRequest request, UfcxDbContext db, IPasswordHasher<AppUser> hasher, LoginThrottle throttle,
+        HttpContext http, TimeProvider time)
     {
-        var errors = new Dictionary<string, string[]>();
-        var passwordError = PasswordRules.Validate(request.Password);
-        if (passwordError is not null) errors["password"] = [passwordError];
-        if (string.IsNullOrWhiteSpace(request.DisplayName)) errors["displayName"] = ["Ime je obavezno."];
-        else if (request.DisplayName.Trim().Length > MaxDisplayNameLength) errors["displayName"] = [$"Ime smije imati najviše {MaxDisplayNameLength} znakova."];
-        if (errors.Count > 0) return Results.ValidationProblem(errors);
-
         // The same answer for "no such token", "used" and "expired": nothing to learn by guessing.
         IResult Refused() => Results.Problem(title: "Pozivnica nije valjana ili je istekla.", statusCode: StatusCodes.Status400BadRequest);
+        IResult Conflict(string title) => Results.Problem(title: title, statusCode: StatusCodes.Status409Conflict);
 
         var hash = InvitationTokens.Hash(request.Token ?? "");
         var invitation = await db.Invitations.AsNoTracking().FirstOrDefaultAsync(i => i.TokenHash == hash);
@@ -132,17 +132,40 @@ public static class AuthEndpoints
             return Refused();
 
         var email = invitation.Email.Trim().ToLower();
-        if (PasswordRules.Validate(request.Password, email) is { } weak)
-            return Results.ValidationProblem(new Dictionary<string, string[]> { ["password"] = [weak] });
+        var user = await db.AppUsers.FirstOrDefaultAsync(u => u.Email.ToLower() == email);
+        var isNew = user is null;
 
-        if (await db.AppUsers.AnyAsync(u => u.Email.ToLower() == email))
-            return Results.Problem(title: "Račun s ovom e-poštom već postoji.", statusCode: StatusCodes.Status409Conflict);
+        if (user is not null)
+        {
+            var address = http.Connection.RemoteIpAddress;
+            if (throttle.MustWait(email, address) is { } wait) return TooManyAttempts(http, wait);
+            if (!user.IsActive) return Refused();
+            if (Verify(hasher, user, request.Password ?? "") == PasswordVerificationResult.Failed)
+            {
+                throttle.Failed(email, address);
+                return Results.ValidationProblem(new Dictionary<string, string[]>
+                    { ["password"] = ["Račun s ovom e-poštom već postoji. Upiši lozinku tog računa."] });
+            }
+            throttle.Succeeded(email, address);
+
+            // The app signs in to one club; a second one would lock the person out of both.
+            if (await db.ClubUserRoles.AnyAsync(r => r.UserId == user.Id && r.ClubId != invitation.ClubId))
+                return Conflict("Račun pripada drugom klubu. Zatraži pozivnicu na drugu e-poštu.");
+        }
+        else
+        {
+            var errors = new Dictionary<string, string[]>();
+            if (PasswordRules.Validate(request.Password, email) is { } passwordError) errors["password"] = [passwordError];
+            if (string.IsNullOrWhiteSpace(request.DisplayName)) errors["displayName"] = ["Ime je obavezno."];
+            else if (request.DisplayName.Trim().Length > MaxDisplayNameLength) errors["displayName"] = [$"Ime smije imati najviše {MaxDisplayNameLength} znakova."];
+            if (errors.Count > 0) return Results.ValidationProblem(errors);
+
+            user = new AppUser { Email = invitation.Email.Trim(), DisplayName = request.DisplayName!.Trim(), IsActive = true };
+            user.PasswordHash = hasher.HashPassword(user, request.Password!);
+        }
 
         await using var tx = await db.Database.BeginTransactionAsync();
-
-        var user = new AppUser { Email = invitation.Email.Trim(), DisplayName = request.DisplayName.Trim(), IsActive = true };
-        user.PasswordHash = hasher.HashPassword(user, request.Password);
-        db.AppUsers.Add(user);
+        if (isNew) db.AppUsers.Add(user);
 
         try
         {
@@ -157,7 +180,12 @@ public static class AuthEndpoints
                     .SetProperty(i => i.AcceptedUserId, user.Id));
             if (claimed == 0) return Refused();   // the transaction is rolled back when it is disposed
 
-            db.ClubUserRoles.Add(new ClubUserRole { ClubId = invitation.ClubId, UserId = user.Id, Role = invitation.Role });
+            if (isNew || !await db.ClubUserRoles.AnyAsync(r =>
+                    r.ClubId == invitation.ClubId && r.UserId == user.Id && r.Role == invitation.Role))
+            {
+                db.ClubUserRoles.Add(new ClubUserRole { ClubId = invitation.ClubId, UserId = user.Id, Role = invitation.Role });
+                await db.SaveChangesAsync();   // the role first: the database checks that the link rests on it
+            }
             if (invitation.MemberId is { } memberId)
                 db.MemberUserLinks.Add(new MemberUserLink
                 {
@@ -168,7 +196,7 @@ public static class AuthEndpoints
         }
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         {
-            return Results.Problem(title: "Račun s ovom e-poštom već postoji.", statusCode: StatusCodes.Status409Conflict);
+            return Conflict(isNew ? "Račun s ovom e-poštom već postoji. Pokušaj ponovno." : "Ovaj račun je već povezan s članom.");
         }
 
         return Results.Created($"/api/me", new AcceptInvitationResponse(user.Id, user.Email));

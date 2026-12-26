@@ -68,7 +68,7 @@ public partial class AcceptInvitationViewModel : ObservableObject
             }
             catch (ApiException ex)
             {
-                ErrorMessage = $"Račun je napravljen, ali prijava nije uspjela: {ex.Message} Vrati se na prijavu i prijavi se e-poštom {accepted.Email}.";
+                ErrorMessage = $"Pozivnica je prihvaćena, ali prijava nije uspjela: {ex.Message} Vrati se na prijavu i prijavi se e-poštom {accepted.Email}.";
             }
         }
         catch (ApiException ex)
