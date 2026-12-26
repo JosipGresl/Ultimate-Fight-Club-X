@@ -118,15 +118,16 @@ public partial class ApiMemberDetailViewModel(ApiClient api, UserContext user, S
             }
             NoGroups = Groups.Count == 0;
 
+            // Ask first, then fill: the screen can load twice at once, and an await between Clear and Add doubles the rows.
+            var accounts = user.IsAdmin ? await api.GetMemberAccountsAsync(_memberId) : [];
             Accounts.Clear();
-            if (user.IsAdmin)
-                foreach (var account in await api.GetMemberAccountsAsync(_memberId))
-                    Accounts.Add(new MemberAccountItem
-                    {
-                        Account = account,
-                        Title = account.DisplayName,
-                        Detail = MemberAccountTexts.Details(account)
-                    });
+            foreach (var account in accounts)
+                Accounts.Add(new MemberAccountItem
+                {
+                    Account = account,
+                    Title = account.DisplayName,
+                    Detail = MemberAccountTexts.Details(account)
+                });
             HasAccounts = Accounts.Count > 0;
         }
         catch (ApiException ex)

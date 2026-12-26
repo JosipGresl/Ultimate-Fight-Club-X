@@ -102,6 +102,7 @@ public partial class ApiAttendanceViewModel(ApiClient api, UserContext user) : O
         {
             var now = DateTimeOffset.UtcNow;
             var list = await api.GetSessionsAsync(SelectedGroup.Id, now.AddDays(-30), now.AddDays(30));
+            Sessions.Clear();   // again: another load may have filled the list while this one waited
             foreach (var s in list.OrderByDescending(s => s.StartsAt))
                 Sessions.Add(new SessionOption(s, AttendanceTexts.Describe(s, _zone)));
 
