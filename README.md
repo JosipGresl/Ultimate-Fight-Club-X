@@ -787,7 +787,7 @@ What the app gives them for it: only the data a membership needs, an audit log o
 
 ## Known limitations
 
-- Notices are shown in the app and can be sent by e-mail (off until a mail server is set, see `docs/deployment.md`). Push is not sent yet.
+- Notices are shown in the app and can be sent by e-mail (off until a mail server is set, see `docs/deployment.md`). Push notifications work once the keys are set up; on iOS they have not been tried on a device.
 - No card payments: the code has a provider interface and a signed webhook, but no provider is connected.
 - No two-factor sign-in.
 - One server, no high availability.
@@ -803,7 +803,7 @@ What the app gives them for it: only the data a membership needs, an audit log o
 - [ ] A running server for the club
 - [ ] Legal review of data protection
 - [x] E-mail notices and invitation codes
-- [ ] Push notices
+- [x] Push notices (Android; iOS untested)
 - [ ] Card payments with a real provider
 - [ ] Two-factor sign-in
 - [ ] Web client for iPhone users

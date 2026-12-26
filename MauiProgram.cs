@@ -34,6 +34,7 @@ namespace Ultimate_Fight_Club_X
                 },
                 sp.GetRequiredService<ITokenStore>()));
             builder.Services.AddSingleton<UserContext>();
+            builder.Services.AddSingleton<PushService>();
             builder.Services.AddSingleton<AppNavigator>();
             builder.Services.AddTransient<ApiMembersViewModel>();
             builder.Services.AddTransient<ApiMembersPage>();

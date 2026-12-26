@@ -20,3 +20,10 @@ App_Data/
 # Secrets and backups of a real server
 deploy/.env
 deploy/backups/
+
+# Push keys
+deploy/secrets/
+google-services.json
+*service-account*.json
+*firebase-adminsdk*.json
+*.p8

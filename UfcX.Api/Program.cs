@@ -21,6 +21,7 @@ using UfcX.Api.Groups;
 using UfcX.Api.Me;
 using UfcX.Api.Members;
 using UfcX.Api.Payments;
+using UfcX.Api.Push;
 using UfcX.Api.Reminders;
 using UfcX.Api.Setup;
 using UfcX.Core.Auth;
@@ -131,6 +132,7 @@ if (!string.IsNullOrWhiteSpace(paymentProvider))
 }
 builder.Services.AddHostedService<ReminderWorker>();
 builder.AddClubEmail();
+builder.AddClubPush();
 builder.Services.AddSingleton<TokenService>();
 builder.Services.AddScoped<SessionService>();
 builder.Services.AddProblemDetails();
@@ -176,6 +178,7 @@ app.MapReminderEndpoints();
 app.MapPaymentEndpoints();
 app.MapCompetitionEndpoints();
 app.MapMeEndpoints();
+app.MapPushDeviceEndpoints();
 app.MapDashboardEndpoints();
 
 app.Run();
