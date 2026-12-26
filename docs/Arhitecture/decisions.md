@@ -14,7 +14,7 @@ A short record of the technical decisions in Ultimate Fight Club X, why they wer
 
 ## ADR-002: A server with a Web API and PostgreSQL for the multi-user version
 
-**Status:** Accepted (database built), Proposed (API)
+**Status:** Accepted
 
 **Context.** Several trainers and members must work on the same data, and members must log in. A database file on each phone cannot do that, and the app cannot talk to a database directly: the credentials would be inside the app and there would be no way to say who may see what.
 
@@ -64,7 +64,7 @@ A short record of the technical decisions in Ultimate Fight Club X, why they wer
 
 ## ADR-007: Credentials through ASP.NET Core Identity, roles per club in our own table
 
-**Status:** Proposed
+**Status:** Replaced by ADR-015 (only Identity's password hasher is used)
 
 **Context.** Password hashing, lockout and reset tokens are easy to get wrong. Roles are per club, which Identity's global roles do not model.
 
@@ -94,7 +94,7 @@ A short record of the technical decisions in Ultimate Fight Club X, why they wer
 
 ## ADR-010: Tenant isolation through composite foreign keys
 
-**Status:** Accepted (database), Proposed (API)
+**Status:** Accepted
 
 **Context.** The model should allow several clubs even though the first version has one.
 
@@ -104,7 +104,7 @@ A short record of the technical decisions in Ultimate Fight Club X, why they wer
 
 ## ADR-011: Reminders come from a daily job with an idempotent key
 
-**Status:** Accepted (schema), Proposed (job)
+**Status:** Accepted (notices in the app; push and e-mail are not sent yet)
 
 **Context.** Members, guardians and trainers must be told when a membership or a medical exam is about to expire, and nobody should get the same reminder twice.
 
@@ -142,10 +142,49 @@ A short record of the technical decisions in Ultimate Fight Club X, why they wer
 
 **Consequences.** A migration that was already applied is never edited; a new migration is added instead. Properties that are part of an alternate key cannot be changed through EF after they are saved.
 
+## ADR-015: Own sign-in with short access tokens and rotating refresh tokens
+
+**Status:** Accepted
+
+**Context.** The full Identity stack brings tables and features (global roles, cookies, e-mail confirmation) that do not fit roles per club and an app without e-mail sending. A token that is valid for long cannot be taken back; a short one makes people sign in twice an hour.
+
+**Decision.** Use only Identity's password hasher. Access tokens last 30 minutes and carry a version that is compared with the database on every call. Refresh tokens last 30 days, work once, are stored as a hash, and a second use ends the whole sign-in.
+
+**Consequences.** One small database read per call. A new password, a deactivation or a changed role works at once. Two-factor sign-in would have to be added by hand.
+
+## ADR-016: A trainer's invitation needs an admin's approval
+
+**Status:** Accepted
+
+**Context.** An account linked to a member can open that member's medical scans, which a trainer must not see. There is no e-mail sending, so nobody proves that an address is theirs. A trainer could invite their own second address as a "guardian".
+
+**Decision.** A trainer only asks. The code is created when an admin approves, and only the admin gets it.
+
+**Consequences.** One more step for the admin. The approval has to be done with the member or parent, not by looking at the address alone.
+
+## ADR-017: Scans are encrypted by the application
+
+**Status:** Accepted
+
+**Context.** Disks are lost, sold and copied, and backups travel.
+
+**Decision.** AES-256-GCM with one key from the configuration, bound to the storage key. The server refuses to start in production without it.
+
+**Consequences.** Losing the key loses every scan. A new key needs a tool that encrypts the files again, which does not exist yet. The database (including the OIB) relies on the encrypted disk.
+
+## ADR-018: One server with Docker Compose
+
+**Status:** Accepted
+
+**Context.** One club, a student project, no budget.
+
+**Decision.** PostgreSQL, the API and the backup run in Docker Compose on one computer. The login throttle and the rate limits live in memory.
+
+**Consequences.** Cheap and easy to move. When the computer is off, the app is off. A second API instance would need shared counters.
+
 ## Open decisions
 
 - Payment provider and the fiscalisation of card payments.
-- Who may open medical exam scans.
 - Whether minors get their own accounts.
 - What a second sport costs in the middle of a month.
 - Whether training is blocked or only flagged when a medical exam or a consent is missing.
