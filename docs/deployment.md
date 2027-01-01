@@ -2,6 +2,8 @@
 
 Everything runs in Docker on one computer: PostgreSQL, the API, a nightly encrypted backup and, depending on where the computer is, something that gives it a public `https://` address.
 
+For how a home computer was prepared for this, from a bare disk, see [server-setup.md](server-setup.md).
+
 | | Cloud VM with a public address | Computer at home, own domain | Computer at home, no domain |
 |---|---|---|---|
 | Public address by | Caddy | Cloudflare Tunnel | Tailscale Funnel |
