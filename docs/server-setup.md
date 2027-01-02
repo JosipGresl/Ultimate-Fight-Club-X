@@ -16,8 +16,9 @@ Nothing secret belongs here. Replace `<user>`, `<server-name>`, `<server-ip>`, `
 - [x] App started
 - [x] SSH accepts keys only
 - [ ] Real first admin created
-- [ ] Backup restored once as a test
-- [ ] Android app built against the server
+- [x] Backups copied off the server
+- [x] Backup restored once as a test
+- [x] Android app connected to the server
 
 ## 1. Hardware
 
@@ -193,6 +194,63 @@ sudo sshd -t && sudo systemctl restart ssh
 
 `ssh -o PubkeyAuthentication=no <user>@<server-ip>` should now answer `Permission denied (publickey)`. Without the key, get in with a monitor and keyboard.
 
+## 9. Backups off the server
+
+The `backup` container writes encrypted backups into `deploy/backups` every night (see [deployment.md](deployment.md)). A second computer on the home network fetches a copy.
+
+The files belong to root, so a nightly job on the server makes a copy that `<user>` can read. Run this once:
+
+```bash
+echo '30 3 * * * root rsync -a --delete --chown=<user>:<user> --chmod=D700,F600 /home/<user>/Ultimate-Fight-Club-X/deploy/backups/ /home/<user>/backup-copy/' | sudo tee /etc/cron.d/ufcx-backup-copy
+```
+
+The copy first appears after the next run.
+
+On the Windows computer, make a separate key for this job. Leave its passphrase empty, because nobody is there to type it:
+
+```powershell
+ssh-keygen -t ed25519 -f "$HOME\.ssh\ufcx_backup"
+```
+
+A key without a passphrase must not be able to do anything else, so on the server it is allowed one command only, which sends the encrypted backups:
+
+```powershell
+$line = 'restrict,command="tar -C /home/<user>/backup-copy -c ." ' + (Get-Content "$HOME\.ssh\ufcx_backup.pub")
+$line | ssh <user>@<server-ip> "tr -d '\r' >> ~/.ssh/authorized_keys"
+```
+
+Then a scheduled task fetches them every day:
+
+```powershell
+mkdir "$HOME\UFCX-backup"
+$a = New-ScheduledTaskAction -Execute "cmd.exe" -Argument "/c ssh -i %USERPROFILE%\.ssh\ufcx_backup -o IdentitiesOnly=yes -o BatchMode=yes <user>@<server-ip> > %USERPROFILE%\UFCX-backup\new.tar && move /y %USERPROFILE%\UFCX-backup\new.tar %USERPROFILE%\UFCX-backup\backup.tar"
+$t = New-ScheduledTaskTrigger -Daily -At 12:00
+$s = New-ScheduledTaskSettingsSet -StartWhenAvailable
+Register-ScheduledTask -TaskName "UFCX backup" -Action $a -Trigger $t -Settings $s
+```
+
+Check it:
+
+```powershell
+Start-ScheduledTask -TaskName "UFCX backup"
+Start-Sleep 10
+tar -tf "$HOME\UFCX-backup\backup.tar"
+```
+
+Keep `BACKUP_PASSPHRASE` and `SCAN_KEY` away from both computers' backup folders; without them the copies are useless.
+
+### Test the restore
+
+Change something in the app, then on the server, in `deploy`, restore a backup made before the change. The value after `restore.sh` is the date and time from the file name:
+
+```bash
+sudo docker compose stop api
+sudo docker compose exec backup restore.sh <date_time>
+sudo docker compose start api
+```
+
+The change is gone if the restore worked.
+
 ## Problems and fixes
 
 ### No network in the installer
@@ -227,11 +285,11 @@ Set the date and time in the firmware. If it keeps happening, the CR2032 battery
 
 `https://<domain>` hung during the TLS handshake although `/health` answered locally. `sudo tailscale cert <domain>` (run it in `/tmp`, it writes a private key into the current folder) returned `429 Too Many Requests`. Waiting several hours without retrying solved it.
 
+### The backup task got "Permission denied (publickey)"
+
+With `BatchMode=yes`, SSH cannot ask for a passphrase. The key used by the task must have none, and its public half must be in `authorized_keys` on the server.
+
 ## Still to check
 
-- Firmware: **Restore on AC/Power Loss** set to **Power On**.
-- Motherboard battery (CR2032): replace it if the settings reset again.
 - Disk health: `sudo apt install smartmontools && sudo smartctl -H -A /dev/sda`.
-- Test a backup and a restore, and copy backups off the server.
 - Run a memory test (memtest86+).
-- Check that the audit log records real visitor addresses (see [deployment.md](deployment.md)).
